@@ -1,7 +1,7 @@
-import os
 from pathlib import Path
 
-WORKSPACE_DIR = Path(os.getenv("WORKSPACE_DIR", "/workspace"))
+from app.config import WORKSPACE_DIR
+from app.services.path_utils import resolve_workspace_path
 
 
 def get_file_tree(base: Path | None = None) -> list[dict]:
@@ -24,15 +24,11 @@ def get_file_tree(base: Path | None = None) -> list[dict]:
 
 
 def read_file(relative_path: str) -> str:
-    file_path = (WORKSPACE_DIR / relative_path).resolve()
-    if not str(file_path).startswith(str(WORKSPACE_DIR)):
-        raise ValueError("Path traversal not allowed")
+    file_path = resolve_workspace_path(relative_path)
     return file_path.read_text(encoding="utf-8", errors="replace")
 
 
 def write_file(relative_path: str, content: str) -> None:
-    file_path = (WORKSPACE_DIR / relative_path).resolve()
-    if not str(file_path).startswith(str(WORKSPACE_DIR)):
-        raise ValueError("Path traversal not allowed")
+    file_path = resolve_workspace_path(relative_path)
     file_path.parent.mkdir(parents=True, exist_ok=True)
     file_path.write_text(content, encoding="utf-8")
