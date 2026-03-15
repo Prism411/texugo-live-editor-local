@@ -12,44 +12,39 @@ import {
 import type { Annotation, TexugoUser } from "@/types";
 
 export function useAnnotations(userName?: string) {
-  const [user, setUser] = useState<TexugoUser | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
   const [annotations, setAnnotations] = useState<Annotation[]>([]);
   const [visible, setVisible] = useState(false);
 
+  // pegar machine ID — nome sempre vem das prefs (single source of truth)
   useEffect(() => {
-    // só identifica quando userName está definido (prefs carregadas)
-    if (userName) {
-      identifyUser(userName).then(setUser).catch(() => {});
-    }
+    if (!userName) return;
+    identifyUser(userName).then((u) => setUserId(u.id)).catch(() => {});
   }, [userName]);
 
   const loadAnnotations = useCallback(async () => {
     try {
       const data = await fetchAnnotations();
       setAnnotations(data);
-    } catch {
-      /* silently fail */
-    }
+    } catch { /* silently fail */ }
   }, []);
 
-  useEffect(() => {
-    loadAnnotations();
-  }, [loadAnnotations]);
+  useEffect(() => { loadAnnotations(); }, [loadAnnotations]);
 
   const addAnnotation = useCallback(async (
     file: string, text: string,
     opts?: { line?: number; lineEnd?: number; charFrom?: number; charTo?: number; selectedText?: string },
   ) => {
-    if (!user) return;
-    await createAnnotation(file, text, user.id, opts);
+    if (!userId) return;
+    await createAnnotation(file, text, userId, opts);
     loadAnnotations();
-  }, [user, loadAnnotations]);
+  }, [userId, loadAnnotations]);
 
   const reply = useCallback(async (parentId: string, text: string) => {
-    if (!user) return;
-    await replyAnnotation(parentId, text, user.id);
+    if (!userId) return;
+    await replyAnnotation(parentId, text, userId);
     loadAnnotations();
-  }, [user, loadAnnotations]);
+  }, [userId, loadAnnotations]);
 
   const resolve = useCallback(async (id: string) => {
     await resolveAnnotation(id);
@@ -66,7 +61,7 @@ export function useAnnotations(userName?: string) {
   }, []);
 
   return {
-    user,
+    user: userId && userName ? { id: userId, name: userName } as TexugoUser : null,
     annotations,
     visible,
     toggle,

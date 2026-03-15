@@ -95,15 +95,33 @@ def get_annotations(file_path: str | None = None) -> list[dict]:
     annotations = _load_annotations()
     if file_path:
         annotations = [a for a in annotations if a.get("file") == file_path]
-    return annotations
+    return [_enrich_annotation(a) for a in annotations]
+
+
+def _resolve_author_name(user_id: str) -> str:
+    """Fonte única de verdade para o nome: preferences > users > fallback."""
+    from app.services.preferences import load_preferences
+    prefs = load_preferences()
+    if prefs.get("userName"):
+        return prefs["userName"]
+    users = _load_users()
+    user = users.get(user_id)
+    if user:
+        return user["name"]
+    return "desconhecido"
+
+
+def _enrich_annotation(ann: dict) -> dict:
+    """Resolve o nome do autor em runtime a partir da fonte única."""
+    author_id = ann.get("author_id") or ann.get("author", {}).get("id", "")
+    ann["author"] = {"id": author_id, "name": _resolve_author_name(author_id)}
+    return ann
 
 
 def add_annotation(file_path: str, line: int | None, text: str, user_id: str,
                    line_end: int | None = None, char_from: int | None = None,
                    char_to: int | None = None, selected_text: str | None = None) -> dict:
     annotations = _load_annotations()
-    users = _load_users()
-    user = users.get(user_id, {"name": "desconhecido", "id": user_id})
 
     annotation = {
         "id": hashlib.sha256(f"{file_path}{line}{text}{datetime.now().isoformat()}".encode()).hexdigest()[:10],
@@ -114,20 +132,18 @@ def add_annotation(file_path: str, line: int | None, text: str, user_id: str,
         "char_to": char_to,
         "text": text,
         "selected_text": selected_text,
-        "author": {"id": user["id"], "name": user["name"]},
+        "author_id": user_id,
         "created": datetime.now(timezone.utc).isoformat(),
         "parent_id": None,
         "resolved": False,
     }
     annotations.append(annotation)
     _save_annotations(annotations)
-    return annotation
+    return _enrich_annotation(annotation)
 
 
 def add_reply(parent_id: str, text: str, user_id: str) -> dict | None:
     annotations = _load_annotations()
-    users = _load_users()
-    user = users.get(user_id, {"name": "desconhecido", "id": user_id})
 
     parent = next((a for a in annotations if a["id"] == parent_id), None)
     if not parent:
@@ -143,13 +159,13 @@ def add_reply(parent_id: str, text: str, user_id: str) -> dict | None:
         "text": text,
         "selected_text": None,
         "parent_id": parent_id,
-        "author": {"id": user["id"], "name": user["name"]},
+        "author_id": user_id,
         "created": datetime.now(timezone.utc).isoformat(),
         "resolved": False,
     }
     annotations.append(reply)
     _save_annotations(annotations)
-    return reply
+    return _enrich_annotation(reply)
 
 
 def resolve_annotation(annotation_id: str) -> bool:
