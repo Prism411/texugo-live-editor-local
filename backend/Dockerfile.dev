@@ -1,6 +1,6 @@
 FROM python:3.12-slim
 
-# Install tectonic and dependencies
+# Install tectonic and runtime dependencies
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
         curl \
@@ -8,7 +8,6 @@ RUN apt-get update && \
         libfontconfig1 \
         libgraphite2-3 \
         libharfbuzz0b \
-        libicu72 \
         libssl3 && \
     curl -fsSL https://drop-sh.fullyjustified.net | sh && \
     mv tectonic /usr/local/bin/ && \
