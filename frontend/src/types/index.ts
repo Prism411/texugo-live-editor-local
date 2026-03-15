@@ -15,6 +15,14 @@ export interface CompileResult {
 
 export type EditorStatus = "idle" | "saved" | "compiled" | "error";
 
+export type CompileMode = "manual" | "on-save" | "auto";
+
+export interface Settings {
+  compileMode: CompileMode;
+  autoCompileDelay: number;
+  fontSize: number;
+}
+
 export interface WorkspaceInfo {
   path: string;
   name: string;
