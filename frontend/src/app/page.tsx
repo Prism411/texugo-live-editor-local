@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import type { TextSelection } from "@/components/Editor";
 import dynamic from "next/dynamic";
-import { Terminal, X, Home, MessageSquare, GitBranch } from "lucide-react";
+import { X, Home } from "lucide-react";
+import type { TextSelection } from "@/components/Editor";
 import FileExplorer from "@/components/FileExplorer";
 import Toolbar from "@/components/Toolbar";
 import PdfViewer from "@/components/PdfViewer";
@@ -89,7 +89,7 @@ export default function HomePage() {
             onNavigate={(path) => ws.startBrowse(path)}
             onSelect={handleOpenProject}
             onClose={ws.closeBrowse}
-            title={ws.isBrowsing ? "selecionar pasta" : undefined}
+            title="selecionar pasta"
           />
         )}
       </div>
@@ -103,10 +103,17 @@ export default function HomePage() {
         isCompiling={editor.isCompiling}
         hasUnsavedChanges={editor.hasUnsavedChanges}
         pdfUrl={editor.pdfUrl}
+        projectName={ws.workspace?.name}
         onCompile={editor.handleCompile}
         onSave={editor.handleSave}
         onRefreshTree={editor.loadTree}
         onOpenSettings={() => setSettingsOpen(true)}
+        onToggleGit={() => setGitVisible((v) => !v)}
+        onToggleAnnotations={ann.toggle}
+        onToggleConsole={editor.toggleLog}
+        gitVisible={gitVisible}
+        annotationsVisible={ann.visible}
+        consoleVisible={editor.logVisible}
         extraLeft={
           <button className={styles.homeBtn} onClick={ws.goHome} title="voltar à homepage">
             <Home size={14} />
@@ -133,6 +140,7 @@ export default function HomePage() {
               annotations={ann.annotations}
               fontSize={prefs.fontSize}
               syntaxColors={prefs.syntaxColors}
+              annotationColor={prefs.annotationColor}
             />
           ) : (
             <div className={styles.placeholder}>
@@ -181,24 +189,10 @@ export default function HomePage() {
       )}
 
       <div className={styles.statusBar}>
-        <div className={styles.statusLeft}>
-          <span className={statusStyle}>{statusLabel}</span>
+        <span className={statusStyle}>{statusLabel}</span>
+        <div className={styles.statusRight}>
           <span className={styles.statusMode}>{prefs.compileMode}</span>
           {ann.user && <span className={styles.statusUser}>{ann.user.name}</span>}
-        </div>
-        <div className={styles.statusRight}>
-          <button className={styles.statusToggle} onClick={() => setGitVisible((v) => !v)}
-            title={gitVisible ? "fechar git" : "abrir git"}>
-            <GitBranch size={12} />
-          </button>
-          <button className={styles.statusToggle} onClick={ann.toggle}
-            title={ann.visible ? "fechar anotações" : "abrir anotações"}>
-            <MessageSquare size={12} />
-          </button>
-          <button className={styles.statusToggle} onClick={editor.toggleLog}
-            title={editor.logVisible ? "fechar console" : "abrir console"}>
-            <Terminal size={12} />
-          </button>
           <span>{editor.activeFile || ""}</span>
         </div>
       </div>

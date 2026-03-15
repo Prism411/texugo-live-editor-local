@@ -30,6 +30,8 @@ DEFAULTS = {
     "compileOnOpen": True,
     "autoCompileDelay": 2000,
     "fontSize": 14,
+    "annotationColor": "#f9e2af",
+    "showAnnotationOnHover": True,
 }
 
 

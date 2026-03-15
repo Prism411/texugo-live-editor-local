@@ -24,6 +24,11 @@ class StashRequest(BaseModel):
     action: str = "push"
 
 
+class RemoteAddRequest(BaseModel):
+    name: str = "origin"
+    url: str
+
+
 @router.get("/status")
 async def status():
     """Status completo do repositório git."""
@@ -100,3 +105,15 @@ async def create_branch(body: BranchRequest):
 async def stash(body: StashRequest):
     """Stash push/pop."""
     return await git_service.stash(body.action)
+
+
+@router.post("/remote-add")
+async def remote_add(body: RemoteAddRequest):
+    """Adiciona um remote ao repositório."""
+    return await git_service.remote_add(body.name, body.url)
+
+
+@router.get("/remotes")
+async def remotes():
+    """Lista remotes configurados."""
+    return await git_service.get_remotes()

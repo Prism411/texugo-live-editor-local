@@ -236,3 +236,9 @@ export async function gitBranches(): Promise<{ branches: string[]; current: stri
 export async function gitCheckout(name: string) { return gitPost("/checkout", { name }); }
 export async function gitCreateBranch(name: string) { return gitPost("/branch", { name }); }
 export async function gitStash(action = "push") { return gitPost("/stash", { action }); }
+export async function gitRemoteAdd(name: string, url: string) { return gitPost("/remote-add", { name, url }); }
+
+export async function gitRemotes(): Promise<{ remotes: { name: string; url: string }[] }> {
+  const res = await fetch(`${API_URL}/api/git/remotes`);
+  return res.json();
+}

@@ -112,3 +112,19 @@ async def create_branch(name: str) -> dict:
 
 async def stash(action: str = "push") -> dict:
     return await _run_git("stash", action)
+
+
+async def remote_add(name: str, url: str) -> dict:
+    return await _run_git("remote", "add", name, url)
+
+
+async def get_remotes() -> dict:
+    result = await _run_git("remote", "-v")
+    remotes = []
+    seen = set()
+    for line in result["stdout"].splitlines():
+        parts = line.split()
+        if len(parts) >= 2 and parts[0] not in seen:
+            remotes.append({"name": parts[0], "url": parts[1]})
+            seen.add(parts[0])
+    return {"remotes": remotes}

@@ -222,6 +222,36 @@
 
 .commitBtn:disabled { opacity: 0.4; cursor: not-allowed; }
 
+.remoteWarning {
+  padding: var(--space-sm) var(--space-md);
+  background: rgba(249, 226, 175, 0.08);
+  border-bottom: 1px solid var(--border);
+}
+
+.remoteBtn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  width: 100%;
+  padding: var(--space-sm);
+  background: none;
+  border: 1px dashed var(--warning);
+  border-radius: var(--radius-sm);
+  color: var(--warning);
+  font-size: var(--font-size-xs);
+  font-family: inherit;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.remoteBtn:hover {
+  background: rgba(249, 226, 175, 0.1);
+}
+
+.remoteAddRow {
+  padding: var(--space-xs) 0;
+}
+
 .actions {
   display: flex;
   gap: var(--space-xs);

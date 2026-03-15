@@ -13,6 +13,8 @@ import {
   gitCheckout,
   gitCreateBranch,
   gitStash,
+  gitRemoteAdd,
+  gitRemotes,
 } from "@/lib/api";
 import type { GitStatus, GitCommit } from "@/types";
 import styles from "./GitPanel.module.css";
@@ -30,6 +32,9 @@ export default function GitPanel({ onLog }: GitPanelProps) {
   const [newBranchName, setNewBranchName] = useState("");
   const [showBranches, setShowBranches] = useState(false);
   const [showNewBranch, setShowNewBranch] = useState(false);
+  const [remoteUrl, setRemoteUrl] = useState("");
+  const [showRemoteAdd, setShowRemoteAdd] = useState(false);
+  const [hasRemote, setHasRemote] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -37,10 +42,13 @@ export default function GitPanel({ onLog }: GitPanelProps) {
       const s = await gitStatus();
       setStatus(s);
       if (s.is_repo) {
-        const [logResult, branchResult] = await Promise.all([gitLog(15), gitBranches()]);
+        const [logResult, branchResult, remotesResult] = await Promise.all([
+          gitLog(15), gitBranches(), gitRemotes(),
+        ]);
         setCommits(logResult.commits);
         setBranches(branchResult.branches);
         setCurrentBranch(branchResult.current);
+        setHasRemote(remotesResult.remotes.length > 0);
       }
     } catch { /* silently fail */ }
   }, []);
@@ -182,12 +190,41 @@ export default function GitPanel({ onLog }: GitPanelProps) {
         </button>
       </div>
 
+      {/* remote warning */}
+      {!hasRemote && (
+        <div className={styles.remoteWarning}>
+          {showRemoteAdd ? (
+            <div className={styles.remoteAddRow}>
+              <input
+                autoFocus
+                className={styles.branchInput}
+                value={remoteUrl}
+                onChange={(e) => setRemoteUrl(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && remoteUrl.trim()) {
+                    run("remote add", () => gitRemoteAdd("origin", remoteUrl.trim()));
+                    setRemoteUrl("");
+                    setShowRemoteAdd(false);
+                  }
+                  if (e.key === "Escape") setShowRemoteAdd(false);
+                }}
+                placeholder="https://github.com/user/repo.git"
+              />
+            </div>
+          ) : (
+            <button className={styles.remoteBtn} onClick={() => setShowRemoteAdd(true)}>
+              <Plus size={12} /> adicionar remote origin
+            </button>
+          )}
+        </div>
+      )}
+
       {/* ações */}
       <div className={styles.actions}>
-        <button className={styles.actionBtn} onClick={() => run("push", () => gitPush())} disabled={loading} title="push">
+        <button className={styles.actionBtn} onClick={() => run("push", () => gitPush())} disabled={loading || !hasRemote} title={hasRemote ? "push" : "adicione um remote primeiro"}>
           <Upload size={12} /> push
         </button>
-        <button className={styles.actionBtn} onClick={() => run("pull", () => gitPull())} disabled={loading} title="pull">
+        <button className={styles.actionBtn} onClick={() => run("pull", () => gitPull())} disabled={loading || !hasRemote} title={hasRemote ? "pull" : "adicione um remote primeiro"}>
           <Download size={12} /> pull
         </button>
         <button className={styles.actionBtn} onClick={() => run("stash", () => gitStash("push"))} disabled={loading} title="stash">

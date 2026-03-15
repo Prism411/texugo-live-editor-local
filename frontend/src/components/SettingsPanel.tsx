@@ -171,6 +171,26 @@ export default function SettingsPanel({
             </div>
           </div>
 
+          {/* anotações */}
+          <div className={styles.section}>
+            <h3 className={styles.sectionTitle}>anotações</h3>
+            <ColorInput
+              label="cor do highlight"
+              value={prefs.annotationColor}
+              onChange={(color) => onUpdatePref("annotationColor", color)}
+            />
+            <div className={styles.field}>
+              <label className={styles.checkboxLabel}>
+                <input
+                  type="checkbox"
+                  checked={prefs.showAnnotationOnHover}
+                  onChange={(e) => onUpdatePref("showAnnotationOnHover", e.target.checked)}
+                />
+                mostrar tooltip ao passar o mouse
+              </label>
+            </div>
+          </div>
+
           {/* cores de sintaxe */}
           <div className={styles.section}>
             <h3 className={styles.sectionTitle}>cores de sintaxe</h3>

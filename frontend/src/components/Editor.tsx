@@ -29,11 +29,23 @@ interface EditorProps {
   annotations?: Annotation[];
   fontSize?: number;
   syntaxColors?: SyntaxColors;
+  annotationColor?: string;
 }
 
 const fontSizeCompartment = new Compartment();
 const highlightCompartment = new Compartment();
 const annotationHighlightsCompartment = new Compartment();
+const annotationThemeCompartment = new Compartment();
+
+function annotationTheme(color: string) {
+  return EditorView.theme({
+    ".cm-annotation-highlight": {
+      backgroundColor: `${color}20`,
+      borderBottom: `2px solid ${color}`,
+      cursor: "help",
+    },
+  });
+}
 
 function fontSizeTheme(size: number) {
   return EditorView.theme({ ".cm-scroller": { fontSize: `${size}px` } });
@@ -46,18 +58,16 @@ const DEFAULT_COLORS: SyntaxColors = {
   number: "#fab387",
 };
 
-// decoração para highlights de anotações
-const annotationMark = Decoration.mark({ class: "cm-annotation-highlight" });
-
 function buildAnnotationDecorations(doc: string, annotations: Annotation[]): DecorationSet {
   const builder = new RangeSetBuilder<Decoration>();
   const sorted = annotations
     .filter((a) => a.line && !a.resolved)
     .sort((a, b) => (a.line || 0) - (b.line || 0));
 
+  const lines = doc.split("\n");
   for (const ann of sorted) {
     if (!ann.line) continue;
-    const lineNum = Math.min(ann.line, doc.split("\n").length);
+    const lineNum = Math.min(ann.line, lines.length);
     let pos = 0;
     for (let i = 1; i < lineNum; i++) {
       pos = doc.indexOf("\n", pos) + 1;
@@ -65,13 +75,18 @@ function buildAnnotationDecorations(doc: string, annotations: Annotation[]): Dec
     const lineEnd = doc.indexOf("\n", pos);
     const end = lineEnd === -1 ? doc.length : lineEnd;
     if (pos < end) {
-      builder.add(pos, end, annotationMark);
+      const tooltip = `${ann.author.name}: ${ann.text.split("\n")[0]}`;
+      const mark = Decoration.mark({
+        class: "cm-annotation-highlight",
+        attributes: { title: tooltip },
+      });
+      builder.add(pos, end, mark);
     }
   }
   return builder.finish();
 }
 
-export default function Editor({ content, onChange, onSave, onAnnotate, annotations = [], fontSize = 14, syntaxColors }: EditorProps) {
+export default function Editor({ content, onChange, onSave, onAnnotate, annotations = [], fontSize = 14, syntaxColors, annotationColor = "#f9e2af" }: EditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
@@ -112,6 +127,7 @@ export default function Editor({ content, onChange, onSave, onAnnotate, annotati
         syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
         fontSizeCompartment.of(fontSizeTheme(fontSize)),
         annotationHighlightsCompartment.of([]),
+        annotationThemeCompartment.of(annotationTheme(annotationColor)),
         keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
         saveKeymap(),
         EditorView.updateListener.of((update) => {
@@ -122,10 +138,6 @@ export default function Editor({ content, onChange, onSave, onAnnotate, annotati
         EditorView.theme({
           "&": { height: "100%" },
           ".cm-scroller": { overflow: "auto" },
-          ".cm-annotation-highlight": {
-            backgroundColor: "rgba(249, 226, 175, 0.15)",
-            borderBottom: "2px solid #f9e2af",
-          },
         }),
       ],
     });
@@ -218,6 +230,13 @@ export default function Editor({ content, onChange, onSave, onAnnotate, annotati
     if (!view) return;
     view.dispatch({ effects: fontSizeCompartment.reconfigure(fontSizeTheme(fontSize)) });
   }, [fontSize]);
+
+  // atualizar cor de anotações
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    view.dispatch({ effects: annotationThemeCompartment.reconfigure(annotationTheme(annotationColor)) });
+  }, [annotationColor]);
 
   // atualizar highlights de anotações
   useEffect(() => {

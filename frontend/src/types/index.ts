@@ -54,6 +54,8 @@ export interface Settings {
   autoCompileDelay: number;
   fontSize: number;
   compileOnOpen: boolean;
+  annotationColor: string;
+  showAnnotationOnHover: boolean;
 }
 
 export interface WorkspaceInfo {

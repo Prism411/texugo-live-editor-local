@@ -30,6 +30,8 @@ const DEFAULTS: Preferences = {
   compileOnOpen: true,
   autoCompileDelay: 2000,
   fontSize: 14,
+  annotationColor: "#f9e2af",
+  showAnnotationOnHover: true,
 };
 
 export function usePreferences() {

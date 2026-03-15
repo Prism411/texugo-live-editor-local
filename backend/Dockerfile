@@ -44,16 +44,18 @@ RUN mkdir /tmp/texcache && \
 \\usepackage{mathptmx}\n\
 \\usepackage{array}\n\
 \\usepackage{colortbl}\n\
+\\usepackage{cite}\n\
 \\begin{document}\n\
 Hello \\textbf{world} \\textit{cache} $E=mc^2$\n\
 \\begin{equation}\\int_0^1 x\\,dx\\end{equation}\n\
 \\begin{tikzpicture}\\draw (0,0) -- (1,1);\\end{tikzpicture}\n\
 \\end{document}\n' > /tmp/texcache/cache.tex && \
     cd /tmp/texcache && tectonic -X compile cache.tex && \
-    printf '\\documentclass[conference]{IEEEtran}\n\\begin{document}\ntest\n\\end{document}\n' > /tmp/texcache/ieee.tex && \
-    tectonic -X compile /tmp/texcache/ieee.tex && \
-    printf '\\documentclass[runningheads]{llncs}\n\\begin{document}\ntest\n\\end{document}\n' > /tmp/texcache/llncs.tex && \
-    tectonic -X compile /tmp/texcache/llncs.tex && \
+    printf '\\documentclass[conference]{IEEEtran}\n\\usepackage{cite}\n\\begin{document}\ntest \\cite{x}\n\\bibliographystyle{IEEEtran}\n\\bibliography{r}\n\\end{document}\n' > /tmp/texcache/ieee.tex && \
+    printf '@misc{x,author={A},title={B},year={2024}}\n' > /tmp/texcache/r.bib && \
+    tectonic -X compile /tmp/texcache/ieee.tex || true && \
+    printf '\\documentclass[runningheads]{llncs}\n\\begin{document}\ntest \\cite{x}\n\\bibliographystyle{splncs04}\n\\bibliography{r}\n\\end{document}\n' > /tmp/texcache/llncs.tex && \
+    tectonic -X compile /tmp/texcache/llncs.tex || true && \
     rm -rf /tmp/texcache
 
 WORKDIR /app

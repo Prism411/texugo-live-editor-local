@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Play, Save, RotateCcw, Settings } from "lucide-react";
+import { Play, Save, RotateCcw, Settings, GitBranch, MessageSquare, Terminal } from "lucide-react";
 import TexugoIcon from "./TexugoIcon";
 import styles from "./Toolbar.module.css";
 
@@ -10,10 +10,17 @@ interface ToolbarProps {
   isCompiling: boolean;
   hasUnsavedChanges: boolean;
   pdfUrl: string | null;
+  projectName?: string;
   onCompile: () => void;
   onSave: () => void;
   onRefreshTree: () => void;
   onOpenSettings: () => void;
+  onToggleGit: () => void;
+  onToggleAnnotations: () => void;
+  onToggleConsole: () => void;
+  gitVisible: boolean;
+  annotationsVisible: boolean;
+  consoleVisible: boolean;
   extraLeft?: ReactNode;
 }
 
@@ -21,10 +28,17 @@ export default function Toolbar({
   activeFile,
   isCompiling,
   hasUnsavedChanges,
+  projectName,
   onCompile,
   onSave,
   onRefreshTree,
   onOpenSettings,
+  onToggleGit,
+  onToggleAnnotations,
+  onToggleConsole,
+  gitVisible,
+  annotationsVisible,
+  consoleVisible,
   extraLeft,
 }: ToolbarProps) {
   return (
@@ -33,12 +47,14 @@ export default function Toolbar({
       <TexugoIcon size={24} />
       <span className={styles.title}>texugo</span>
 
+      {projectName && <span className={styles.projectName}>{projectName}</span>}
+
       <span className={styles.filePath}>
         {activeFile || "nenhum arquivo aberto"}
         {hasUnsavedChanges && " *"}
       </span>
 
-      <button className={styles.btn} onClick={onRefreshTree} title="atualizar árvore de arquivos">
+      <button className={styles.btn} onClick={onRefreshTree} title="atualizar árvore">
         <RotateCcw size={14} />
       </button>
 
@@ -49,7 +65,6 @@ export default function Toolbar({
         title="salvar (Ctrl+S)"
       >
         <Save size={14} />
-        salvar
       </button>
 
       <button
@@ -60,6 +75,32 @@ export default function Toolbar({
       >
         <Play size={14} />
         {isCompiling ? "compilando..." : "compilar"}
+      </button>
+
+      <div className={styles.separator} />
+
+      <button
+        className={`${styles.toggleBtn} ${gitVisible ? styles.toggleActive : ""}`}
+        onClick={onToggleGit}
+        title="git"
+      >
+        <GitBranch size={14} />
+      </button>
+
+      <button
+        className={`${styles.toggleBtn} ${annotationsVisible ? styles.toggleActive : ""}`}
+        onClick={onToggleAnnotations}
+        title="anotações"
+      >
+        <MessageSquare size={14} />
+      </button>
+
+      <button
+        className={`${styles.toggleBtn} ${consoleVisible ? styles.toggleActive : ""}`}
+        onClick={onToggleConsole}
+        title="console"
+      >
+        <Terminal size={14} />
       </button>
 
       <button className={styles.btn} onClick={onOpenSettings} title="configurações">
