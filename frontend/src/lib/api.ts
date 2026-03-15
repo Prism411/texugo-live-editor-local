@@ -1,5 +1,5 @@
 import { API_URL } from "./config";
-import type { FileNode, CompileResult, WorkspaceInfo, BrowseResult, RecentProject, Template, TexugoUser, Annotation, Preferences } from "@/types";
+import type { FileNode, CompileResult, WorkspaceInfo, BrowseResult, RecentProject, Template, TexugoUser, Annotation, Preferences, GitStatus, GitCommit } from "@/types";
 
 export async function fetchFileTree(): Promise<FileNode[]> {
   const res = await fetch(`${API_URL}/api/files/tree`);
@@ -164,3 +164,53 @@ export async function updatePreferences(prefs: Partial<Preferences>): Promise<Pr
   if (!res.ok) throw new Error("Failed to update preferences");
   return res.json();
 }
+
+// --- git ---
+
+async function gitPost(endpoint: string, body?: object): Promise<{ success: boolean; stdout: string; stderr: string }> {
+  const res = await fetch(`${API_URL}/api/git${endpoint}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  return res.json();
+}
+
+export async function gitStatus(): Promise<GitStatus> {
+  const res = await fetch(`${API_URL}/api/git/status`);
+  return res.json();
+}
+
+export async function gitInit() { return gitPost("/init"); }
+
+export async function gitCommit(message: string, files?: string[]) {
+  return gitPost("/commit", { message, files });
+}
+
+export async function gitPush(remote = "origin", branch = "") {
+  return gitPost("/push", { remote, branch });
+}
+
+export async function gitPull(remote = "origin", branch = "") {
+  return gitPost("/pull", { remote, branch });
+}
+
+export async function gitLog(count = 20): Promise<{ commits: GitCommit[] }> {
+  const res = await fetch(`${API_URL}/api/git/log?count=${count}`);
+  return res.json();
+}
+
+export async function gitDiff(file?: string): Promise<{ success: boolean; stdout: string }> {
+  const url = file ? `${API_URL}/api/git/diff?file=${encodeURIComponent(file)}` : `${API_URL}/api/git/diff`;
+  const res = await fetch(url);
+  return res.json();
+}
+
+export async function gitBranches(): Promise<{ branches: string[]; current: string }> {
+  const res = await fetch(`${API_URL}/api/git/branches`);
+  return res.json();
+}
+
+export async function gitCheckout(name: string) { return gitPost("/checkout", { name }); }
+export async function gitCreateBranch(name: string) { return gitPost("/branch", { name }); }
+export async function gitStash(action = "push") { return gitPost("/stash", { action }); }

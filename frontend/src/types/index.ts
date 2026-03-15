@@ -92,6 +92,19 @@ export interface TexugoUser {
   created: string;
 }
 
+export interface GitStatus {
+  is_repo: boolean;
+  branch?: string;
+  changed_files?: { status: string; file: string }[];
+  recent_commits?: string[];
+  has_remote?: boolean;
+}
+
+export interface GitCommit {
+  hash: string;
+  message: string;
+}
+
 export interface Annotation {
   id: string;
   file: string;
