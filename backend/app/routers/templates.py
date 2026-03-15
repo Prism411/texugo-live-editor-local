@@ -80,9 +80,16 @@ async def deploy_template(template_id: str):
     dest = workspace / "main.tex"
     shutil.copy2(str(template_path), str(dest))
 
+    copied_files = ["main.tex"]
+
+    # copiar references.bib
+    bib_path = TEMPLATES_DIR / "references.bib"
+    if bib_path.exists():
+        shutil.copy2(str(bib_path), str(workspace / "references.bib"))
+        copied_files.append("references.bib")
+
     # copiar arquivos de suporte (.sty, .cls, etc)
     support_dir = meta.get("support_dir")
-    copied_files = ["main.tex"]
     if support_dir:
         support_path = TEMPLATES_DIR / support_dir
         if support_path.exists():
