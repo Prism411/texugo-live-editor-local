@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import { Terminal, X, Home, MessageSquare } from "lucide-react";
+import { Terminal, X, Home, MessageSquare, GitBranch } from "lucide-react";
 import FileExplorer from "@/components/FileExplorer";
 import Toolbar from "@/components/Toolbar";
 import PdfViewer from "@/components/PdfViewer";
@@ -10,6 +10,7 @@ import ProjectList from "@/components/ProjectList";
 import FolderBrowser from "@/components/FolderBrowser";
 import SettingsPanel from "@/components/SettingsPanel";
 import AnnotationsPanel from "@/components/AnnotationsPanel";
+import GitPanel from "@/components/GitPanel";
 import { useEditor } from "@/hooks/useEditor";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { usePreferences } from "@/hooks/usePreferences";
@@ -44,6 +45,7 @@ export default function HomePage() {
   });
   const ann = useAnnotations();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [gitVisible, setGitVisible] = useState(false);
 
   const statusLabel =
     editor.status === "idle" && editor.hasUnsavedChanges
@@ -133,6 +135,14 @@ export default function HomePage() {
           <PdfViewer pdfUrl={editor.pdfUrl} isCompiling={editor.isCompiling} />
         </div>
 
+        {gitVisible && (
+          <GitPanel
+            onLog={(msg, isError) => {
+              editor.toggleLog();
+            }}
+          />
+        )}
+
         {ann.visible && (
           <AnnotationsPanel
             annotations={ann.annotations}
@@ -167,6 +177,10 @@ export default function HomePage() {
           {ann.user && <span className={styles.statusUser}>{ann.user.name}</span>}
         </div>
         <div className={styles.statusRight}>
+          <button className={styles.statusToggle} onClick={() => setGitVisible((v) => !v)}
+            title={gitVisible ? "fechar git" : "abrir git"}>
+            <GitBranch size={12} />
+          </button>
           <button className={styles.statusToggle} onClick={ann.toggle}
             title={ann.visible ? "fechar anotações" : "abrir anotações"}>
             <MessageSquare size={12} />
