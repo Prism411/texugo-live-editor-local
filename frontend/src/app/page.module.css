@@ -28,19 +28,58 @@
 
 .logPanel {
   max-height: 200px;
-  overflow-y: auto;
   background: var(--bg-secondary);
   border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+}
+
+.logPanelError {
+  composes: logPanel;
+}
+
+.logPanelError .logContent {
+  color: var(--error);
+}
+
+.logHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-xs) var(--space-lg);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text-muted);
+}
+
+.logClose {
+  display: flex;
+  align-items: center;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  transition: all var(--transition-fast);
+}
+
+.logClose:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+.logContent {
+  flex: 1;
+  overflow-y: auto;
   padding: var(--space-md) var(--space-lg);
   font-size: var(--font-size-sm);
   white-space: pre-wrap;
   color: var(--text-muted);
   font-family: inherit;
-}
-
-.logPanelError {
-  composes: logPanel;
-  color: var(--error);
 }
 
 .statusBar {
@@ -53,6 +92,29 @@
   font-size: var(--font-size-xs);
   color: var(--text-muted);
   min-height: 24px;
+}
+
+.statusRight {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.statusToggle {
+  display: flex;
+  align-items: center;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  transition: all var(--transition-fast);
+}
+
+.statusToggle:hover {
+  color: var(--accent);
+  background: var(--bg-hover);
 }
 
 .statusSuccess {

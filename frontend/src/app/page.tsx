@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { Terminal, X } from "lucide-react";
 import FileExplorer from "@/components/FileExplorer";
 import Toolbar from "@/components/Toolbar";
 import PdfViewer from "@/components/PdfViewer";
@@ -73,15 +74,32 @@ export default function Home() {
         <PdfViewer pdfUrl={editor.pdfUrl} isCompiling={editor.isCompiling} />
       </div>
 
-      {editor.log && (
+      {editor.logVisible && (
         <div className={editor.logIsError ? styles.logPanelError : styles.logPanel}>
-          {editor.log}
+          <div className={styles.logHeader}>
+            <span>console</span>
+            <button className={styles.logClose} onClick={editor.toggleLog} title="fechar console">
+              <X size={14} />
+            </button>
+          </div>
+          <div className={styles.logContent}>
+            {editor.log || "sem output"}
+          </div>
         </div>
       )}
 
       <div className={styles.statusBar}>
         <span className={statusStyle}>{statusLabel}</span>
-        <span>{editor.activeFile || ""}</span>
+        <div className={styles.statusRight}>
+          <button
+            className={styles.statusToggle}
+            onClick={editor.toggleLog}
+            title={editor.logVisible ? "fechar console" : "abrir console"}
+          >
+            <Terminal size={12} />
+          </button>
+          <span>{editor.activeFile || ""}</span>
+        </div>
       </div>
     </div>
   );

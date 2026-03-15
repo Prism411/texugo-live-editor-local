@@ -18,6 +18,7 @@ export interface EditorState {
   isCompiling: boolean;
   log: string;
   logIsError: boolean;
+  logVisible: boolean;
   hasUnsavedChanges: boolean;
   status: EditorStatus;
 }
@@ -28,6 +29,7 @@ export interface EditorActions {
   handleFileSelect: (path: string) => Promise<void>;
   handleSave: () => Promise<void>;
   handleCompile: () => Promise<void>;
+  toggleLog: () => void;
 }
 
 export function useEditor(): EditorState & EditorActions {
@@ -39,17 +41,27 @@ export function useEditor(): EditorState & EditorActions {
   const [isCompiling, setIsCompiling] = useState(false);
   const [log, setLog] = useState("");
   const [logIsError, setLogIsError] = useState(false);
+  const [logVisible, setLogVisible] = useState(false);
   const [status, setStatus] = useState<EditorStatus>("idle");
 
   const hasUnsavedChanges = content !== savedContent;
+
+  const updateLog = useCallback((message: string, isError: boolean) => {
+    setLog(message);
+    setLogIsError(isError);
+    if (message) setLogVisible(true);
+  }, []);
+
+  const toggleLog = useCallback(() => {
+    setLogVisible((prev) => !prev);
+  }, []);
 
   const loadTree = useCallback(async () => {
     try {
       const data = await fetchFileTree();
       setTree(data);
     } catch {
-      setLog("erro ao carregar árvore de arquivos");
-      setLogIsError(true);
+      updateLog("erro ao carregar árvore de arquivos", true);
     }
   }, []);
 
@@ -63,11 +75,9 @@ export function useEditor(): EditorState & EditorActions {
       setActiveFile(path);
       setContent(fileContent);
       setSavedContent(fileContent);
-      setLog("");
-      setLogIsError(false);
+      updateLog("", false);
     } catch {
-      setLog(`erro ao abrir: ${path}`);
-      setLogIsError(true);
+      updateLog(`erro ao abrir: ${path}`, true);
     }
   }, []);
 
@@ -79,8 +89,7 @@ export function useEditor(): EditorState & EditorActions {
       setStatus("saved");
       setTimeout(() => setStatus("idle"), 2000);
     } catch {
-      setLog("erro ao salvar arquivo");
-      setLogIsError(true);
+      updateLog("erro ao salvar arquivo", true);
     }
   }, [activeFile, content, hasUnsavedChanges]);
 
@@ -94,25 +103,21 @@ export function useEditor(): EditorState & EditorActions {
 
     setIsCompiling(true);
     setStatus("idle");
-    setLog("compilando...");
-    setLogIsError(false);
+    updateLog("compilando...", false);
 
     try {
       const result = await compileFile(activeFile);
       if (result.success && result.pdf_path) {
         setPdfUrl(getPdfUrl(result.pdf_path));
         setStatus("compiled");
-        setLog(result.output || "compilação concluída com sucesso");
-        setLogIsError(false);
+        updateLog(result.output || "compilação concluída com sucesso", false);
       } else {
         setStatus("error");
-        setLog(result.errors || result.output || "erro na compilação");
-        setLogIsError(true);
+        updateLog(result.errors || result.output || "erro na compilação", true);
       }
     } catch {
       setStatus("error");
-      setLog("erro de conexão com o servidor");
-      setLogIsError(true);
+      updateLog("erro de conexão com o servidor", true);
     } finally {
       setIsCompiling(false);
     }
@@ -126,6 +131,7 @@ export function useEditor(): EditorState & EditorActions {
     isCompiling,
     log,
     logIsError,
+    logVisible,
     hasUnsavedChanges,
     status,
     setContent,
@@ -133,5 +139,6 @@ export function useEditor(): EditorState & EditorActions {
     handleFileSelect,
     handleSave,
     handleCompile,
+    toggleLog,
   };
 }
