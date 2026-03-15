@@ -9,7 +9,7 @@ from app import config
 
 IGNORE_EXTENSIONS = {".aux", ".log", ".out", ".toc", ".bbl", ".blg", ".fls",
                      ".fdb_latexmk", ".synctex.gz", ".pdf"}
-DEBOUNCE_MS = 1000
+DEBOUNCE_MS = 1500
 
 
 class _Handler(FileSystemEventHandler):
@@ -40,6 +40,7 @@ class WorkspaceWatcher:
         self._connections: set = set()
         self._debounce_timers: dict[str, asyncio.TimerHandle] = {}
         self._self_writes: dict[str, float] = {}
+        self._last_broadcast: dict[str, float] = {}
         self._loop: asyncio.AbstractEventLoop | None = None
 
     async def start(self, path: Path):
@@ -97,6 +98,13 @@ class WorkspaceWatcher:
         )
 
     async def _broadcast(self, file_path: str, event_type: str, is_dir: bool):
+        # cooldown: não broadcast o mesmo arquivo mais de 1x por segundo
+        now = time.time()
+        last = self._last_broadcast.get(file_path, 0)
+        if now - last < 1.0:
+            return
+        self._last_broadcast[file_path] = now
+
         try:
             rel_path = str(Path(file_path).relative_to(config.WORKSPACE_DIR))
         except ValueError:
