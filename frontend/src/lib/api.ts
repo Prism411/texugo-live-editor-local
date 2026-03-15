@@ -1,5 +1,5 @@
 import { API_URL } from "./config";
-import type { FileNode, CompileResult, WorkspaceInfo, BrowseResult, RecentProject } from "@/types";
+import type { FileNode, CompileResult, WorkspaceInfo, BrowseResult, RecentProject, Template, TexugoUser, Annotation } from "@/types";
 
 export async function fetchFileTree(): Promise<FileNode[]> {
   const res = await fetch(`${API_URL}/api/files/tree`);
@@ -81,4 +81,68 @@ export async function removeRecentProject(path: string): Promise<void> {
     body: JSON.stringify({ path }),
   });
   if (!res.ok) throw new Error("Failed to remove recent project");
+}
+
+// --- templates ---
+
+export async function fetchTemplates(): Promise<Template[]> {
+  const res = await fetch(`${API_URL}/api/templates`);
+  if (!res.ok) throw new Error("Failed to fetch templates");
+  return res.json();
+}
+
+export async function fetchTemplate(id: string): Promise<{ id: string; name: string; content: string }> {
+  const res = await fetch(`${API_URL}/api/templates/${id}`);
+  if (!res.ok) throw new Error("Failed to fetch template");
+  return res.json();
+}
+
+// --- annotations ---
+
+export async function identifyUser(name?: string): Promise<TexugoUser> {
+  const res = await fetch(`${API_URL}/api/annotations/user`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name }),
+  });
+  if (!res.ok) throw new Error("Failed to identify user");
+  return res.json();
+}
+
+export async function fetchAnnotations(file?: string): Promise<Annotation[]> {
+  const url = file
+    ? `${API_URL}/api/annotations?file=${encodeURIComponent(file)}`
+    : `${API_URL}/api/annotations`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("Failed to fetch annotations");
+  return res.json();
+}
+
+export async function createAnnotation(
+  file: string,
+  text: string,
+  userId: string,
+  line?: number | null,
+): Promise<Annotation> {
+  const res = await fetch(`${API_URL}/api/annotations`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ file, text, user_id: userId, line }),
+  });
+  if (!res.ok) throw new Error("Failed to create annotation");
+  return res.json();
+}
+
+export async function resolveAnnotation(id: string): Promise<void> {
+  const res = await fetch(`${API_URL}/api/annotations/resolve`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id }),
+  });
+  if (!res.ok) throw new Error("Failed to resolve annotation");
+}
+
+export async function deleteAnnotation(id: string): Promise<void> {
+  const res = await fetch(`${API_URL}/api/annotations/${id}`, { method: "DELETE" });
+  if (!res.ok) throw new Error("Failed to delete annotation");
 }

@@ -44,3 +44,27 @@ export interface RecentProject {
   name: string;
   last_opened: string;
 }
+
+export interface Template {
+  id: string;
+  name: string;
+  description: string;
+  file: string;
+}
+
+export interface TexugoUser {
+  id: string;
+  name: string;
+  hostname: string;
+  created: string;
+}
+
+export interface Annotation {
+  id: string;
+  file: string;
+  line: number | null;
+  text: string;
+  author: { id: string; name: string };
+  created: string;
+  resolved: boolean;
+}
