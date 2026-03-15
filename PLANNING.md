@@ -46,6 +46,15 @@ O usuário seleciona uma pasta local, edita arquivos `.tex`, compila e visualiza
 - [x] Dockerfiles de dev (hot reload) e prod (otimizado)
 - [x] Docker Compose de dev e prod
 
+## Qualidade
+
+- [x] SOLID: single responsibility (useEditor hook, css modules por componente, config centralizado)
+- [x] DRY: WORKSPACE_DIR, path traversal check e API_URL em fonte única
+- [x] KISS: page.tsx de 177 → 65 linhas, componentes simples e focados
+- [x] Single Source of Truth: tipos em @/types, config em config.py e config.ts, tokens em :root
+- [x] 41 testes backend (pytest): path_utils, fileManager, api files, api compile, config
+- [ ] Testes frontend (vitest)
+
 ## Estrutura do Monorepo
 
 ```
