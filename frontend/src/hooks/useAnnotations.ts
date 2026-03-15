@@ -17,7 +17,10 @@ export function useAnnotations(userName?: string) {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    identifyUser(userName || undefined).then(setUser).catch(() => {});
+    // só identifica quando userName está definido (prefs carregadas)
+    if (userName) {
+      identifyUser(userName).then(setUser).catch(() => {});
+    }
   }, [userName]);
 
   const loadAnnotations = useCallback(async () => {
