@@ -131,6 +131,11 @@
   letter-spacing: 0.5px;
 }
 
+.statusUser {
+  font-size: 10px;
+  color: var(--accent);
+}
+
 .statusRight {
   display: flex;
   align-items: center;
