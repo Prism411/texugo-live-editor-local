@@ -5,6 +5,7 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends \
         curl \
         ca-certificates \
+        git \
         libfontconfig1 \
         libgraphite2-3 \
         libharfbuzz0b \
