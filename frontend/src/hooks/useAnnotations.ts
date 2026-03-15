@@ -5,6 +5,7 @@ import {
   identifyUser,
   fetchAnnotations,
   createAnnotation,
+  replyAnnotation,
   resolveAnnotation,
   deleteAnnotation,
 } from "@/lib/api";
@@ -41,6 +42,12 @@ export function useAnnotations() {
     loadAnnotations();
   }, [user, loadAnnotations]);
 
+  const reply = useCallback(async (parentId: string, text: string) => {
+    if (!user) return;
+    await replyAnnotation(parentId, text, user.id);
+    loadAnnotations();
+  }, [user, loadAnnotations]);
+
   const resolve = useCallback(async (id: string) => {
     await resolveAnnotation(id);
     loadAnnotations();
@@ -61,6 +68,7 @@ export function useAnnotations() {
     visible,
     toggle,
     addAnnotation,
+    reply,
     resolve,
     remove,
     loadAnnotations,

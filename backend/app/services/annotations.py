@@ -116,11 +116,40 @@ def add_annotation(file_path: str, line: int | None, text: str, user_id: str,
         "selected_text": selected_text,
         "author": {"id": user["id"], "name": user["name"]},
         "created": datetime.now(timezone.utc).isoformat(),
+        "parent_id": None,
         "resolved": False,
     }
     annotations.append(annotation)
     _save_annotations(annotations)
     return annotation
+
+
+def add_reply(parent_id: str, text: str, user_id: str) -> dict | None:
+    annotations = _load_annotations()
+    users = _load_users()
+    user = users.get(user_id, {"name": "desconhecido", "id": user_id})
+
+    parent = next((a for a in annotations if a["id"] == parent_id), None)
+    if not parent:
+        return None
+
+    reply = {
+        "id": hashlib.sha256(f"{parent_id}{text}{datetime.now().isoformat()}".encode()).hexdigest()[:10],
+        "file": parent["file"],
+        "line": parent.get("line"),
+        "line_end": parent.get("line_end"),
+        "char_from": parent.get("char_from"),
+        "char_to": parent.get("char_to"),
+        "text": text,
+        "selected_text": None,
+        "parent_id": parent_id,
+        "author": {"id": user["id"], "name": user["name"]},
+        "created": datetime.now(timezone.utc).isoformat(),
+        "resolved": False,
+    }
+    annotations.append(reply)
+    _save_annotations(annotations)
+    return reply
 
 
 def resolve_annotation(annotation_id: str) -> bool:

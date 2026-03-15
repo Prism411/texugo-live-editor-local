@@ -17,7 +17,7 @@ import { useEditor } from "@/hooks/useEditor";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { usePreferences } from "@/hooks/usePreferences";
 import { useAnnotations } from "@/hooks/useAnnotations";
-import type { EditorStatus } from "@/types";
+import type { EditorStatus, Annotation } from "@/types";
 import styles from "./page.module.css";
 
 const Editor = dynamic(() => import("@/components/Editor"), { ssr: false });
@@ -51,14 +51,21 @@ export default function HomePage() {
   const [browsingForSettings, setBrowsingForSettings] = useState(false);
   const [pendingSelection, setPendingSelection] = useState<TextSelection | null>(null);
   const [popupPos, setPopupPos] = useState<{ top: number; left: number } | null>(null);
-  const [viewingAnnotationId, setViewingAnnotationId] = useState<string | null>(null);
+  const [hoveredAnnotation, setHoveredAnnotation] = useState<Annotation | null>(null);
+  const [hoverPos, setHoverPos] = useState<{ top: number; left: number } | null>(null);
 
   const handleAnnotate = useCallback((selection: TextSelection) => {
     setPendingSelection(selection);
-    setViewingAnnotationId(null);
-    // posicionar popup perto do mouse
+    setHoveredAnnotation(null);
     setPopupPos({ top: (window.event as MouseEvent)?.clientY || 200, left: (window.event as MouseEvent)?.clientX || 300 });
   }, []);
+
+  const handleAnnotationHover = useCallback((a: Annotation | null, pos: { top: number; left: number }) => {
+    if (a && !pendingSelection) {
+      setHoveredAnnotation(a);
+      setHoverPos(pos);
+    }
+  }, [pendingSelection]);
 
   const statusLabel =
     editor.status === "idle" && editor.hasUnsavedChanges
@@ -77,6 +84,7 @@ export default function HomePage() {
     onUpdateThemeColor: updateThemeColor,
     onResetDefaults: resetDefaults,
     onBrowseDefaultWorkspace: () => {
+      setSettingsOpen(false);
       setBrowsingForSettings(true);
       ws.startBrowse(prefs.defaultWorkspace || undefined);
     },
@@ -120,8 +128,9 @@ export default function HomePage() {
               updatePref("defaultWorkspace", path);
               ws.closeBrowse();
               setBrowsingForSettings(false);
+              setSettingsOpen(true);
             }}
-            onClose={() => { ws.closeBrowse(); setBrowsingForSettings(false); }}
+            onClose={() => { ws.closeBrowse(); setBrowsingForSettings(false); setSettingsOpen(true); }}
             title="selecionar pasta padrão de projetos"
           />
         )}
@@ -173,6 +182,7 @@ export default function HomePage() {
               onChange={editor.setContent}
               onSave={editor.handleSave}
               onAnnotate={handleAnnotate}
+              onAnnotationHover={handleAnnotationHover}
               annotations={ann.annotations}
               fontSize={prefs.fontSize}
               syntaxColors={prefs.syntaxColors}
@@ -259,6 +269,34 @@ export default function HomePage() {
             setPopupPos(null);
           }}
           onClose={() => { setPendingSelection(null); setPopupPos(null); }}
+        />
+      )}
+
+      {hoveredAnnotation && hoverPos && !pendingSelection && (
+        <AnnotationPopup
+          annotation={hoveredAnnotation}
+          replies={ann.annotations.filter((a) => a.parent_id === hoveredAnnotation.id)}
+          top={hoverPos.top}
+          left={hoverPos.left}
+          onResolve={ann.resolve}
+          onDelete={ann.remove}
+          onReply={ann.reply}
+          onClose={() => { setHoveredAnnotation(null); setHoverPos(null); }}
+        />
+      )}
+
+      {ws.isBrowsing && ws.browseResult && browsingForSettings && (
+        <FolderBrowser
+          browseResult={ws.browseResult}
+          onNavigate={(path) => ws.startBrowse(path)}
+          onSelect={(path) => {
+            updatePref("defaultWorkspace", path);
+            ws.closeBrowse();
+            setBrowsingForSettings(false);
+            setSettingsOpen(true);
+          }}
+          onClose={() => { ws.closeBrowse(); setBrowsingForSettings(false); setSettingsOpen(true); }}
+          title="selecionar pasta padrão de projetos"
         />
       )}
 

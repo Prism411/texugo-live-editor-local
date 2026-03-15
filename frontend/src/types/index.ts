@@ -116,6 +116,7 @@ export interface Annotation {
   char_to: number | null;
   text: string;
   selected_text: string | null;
+  parent_id: string | null;
   author: { id: string; name: string };
   created: string;
   resolved: boolean;

@@ -6,6 +6,7 @@ from app.services.annotations import (
     list_users,
     get_annotations,
     add_annotation,
+    add_reply,
     resolve_annotation,
     delete_annotation,
 )
@@ -30,6 +31,12 @@ class AnnotationRequest(BaseModel):
 
 class ResolveRequest(BaseModel):
     id: str
+
+
+class ReplyRequest(BaseModel):
+    parent_id: str
+    text: str
+    user_id: str
 
 
 # --- users ---
@@ -63,6 +70,15 @@ async def create_annotation(body: AnnotationRequest):
         body.line_end, body.char_from, body.char_to, body.selected_text,
     )
     return annotation
+
+
+@router.post("/reply")
+async def reply_annotation(body: ReplyRequest):
+    """Responde a uma anotação existente."""
+    reply = add_reply(body.parent_id, body.text, body.user_id)
+    if not reply:
+        raise HTTPException(status_code=404, detail="Anotação pai não encontrada")
+    return reply
 
 
 @router.put("/resolve")

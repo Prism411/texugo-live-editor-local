@@ -160,6 +160,16 @@ export async function createAnnotation(
   return res.json();
 }
 
+export async function replyAnnotation(parentId: string, text: string, userId: string): Promise<Annotation> {
+  const res = await fetch(`${API_URL}/api/annotations/reply`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ parent_id: parentId, text, user_id: userId }),
+  });
+  if (!res.ok) throw new Error("Failed to reply");
+  return res.json();
+}
+
 export async function resolveAnnotation(id: string): Promise<void> {
   const res = await fetch(`${API_URL}/api/annotations/resolve`, {
     method: "PUT",

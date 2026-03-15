@@ -26,6 +26,7 @@ interface EditorProps {
   onChange: (content: string) => void;
   onSave: () => void;
   onAnnotate?: (selection: TextSelection) => void;
+  onAnnotationHover?: (annotation: Annotation | null, pos: { top: number; left: number }) => void;
   annotations?: Annotation[];
   fontSize?: number;
   syntaxColors?: SyntaxColors;
@@ -63,17 +64,13 @@ function buildAnnotationDecorations(doc: string, annotations: Annotation[]): Dec
   const active = annotations.filter((a) => !a.resolved);
 
   // ordenar por posição para o RangeSetBuilder
-  const ranges: { from: number; to: number; tooltip: string }[] = [];
+  const ranges: { from: number; to: number; id: string }[] = [];
 
   for (const ann of active) {
-    const tooltip = `💬 ${ann.author.name}: ${ann.text}`;
-    const selectedInfo = ann.selected_text ? `\n"${ann.selected_text.slice(0, 80)}"` : "";
-
     if (ann.char_from != null && ann.char_to != null && ann.char_from < doc.length) {
-      // range exato de caracteres
       const to = Math.min(ann.char_to, doc.length);
       if (ann.char_from < to) {
-        ranges.push({ from: ann.char_from, to, tooltip: tooltip + selectedInfo });
+        ranges.push({ from: ann.char_from, to, id: ann.id });
       }
     } else if (ann.line) {
       // fallback: marcar todas as linhas de line até line_end
@@ -94,7 +91,7 @@ function buildAnnotationDecorations(doc: string, annotations: Annotation[]): Dec
       const to = pos > 0 && doc[pos - 1] === "\n" ? pos - 1 : pos;
 
       if (from < to) {
-        ranges.push({ from, to, tooltip: tooltip + selectedInfo });
+        ranges.push({ from, to, id: ann.id });
       }
     }
   }
@@ -105,23 +102,27 @@ function buildAnnotationDecorations(doc: string, annotations: Annotation[]): Dec
   for (const r of ranges) {
     builder.add(r.from, r.to, Decoration.mark({
       class: "cm-annotation-highlight",
-      attributes: { title: r.tooltip },
+      attributes: { "data-annotation-id": r.id },
     }));
   }
 
   return builder.finish();
 }
 
-export default function Editor({ content, onChange, onSave, onAnnotate, annotations = [], fontSize = 14, syntaxColors, annotationColor = "#f9e2af" }: EditorProps) {
+export default function Editor({ content, onChange, onSave, onAnnotate, onAnnotationHover, annotations = [], fontSize = 14, syntaxColors, annotationColor = "#f9e2af" }: EditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
   const onSaveRef = useRef(onSave);
   const onAnnotateRef = useRef(onAnnotate);
+  const onAnnotationHoverRef = useRef(onAnnotationHover);
+  const annotationsRef = useRef(annotations);
 
   onChangeRef.current = onChange;
   onSaveRef.current = onSave;
   onAnnotateRef.current = onAnnotate;
+  onAnnotationHoverRef.current = onAnnotationHover;
+  annotationsRef.current = annotations;
 
   const colors = syntaxColors || DEFAULT_COLORS;
 
@@ -234,11 +235,37 @@ export default function Editor({ content, onChange, onSave, onAnnotate, annotati
       if (e.target !== btn) btn.style.display = "none";
     };
 
+    // hover para mostrar popup de anotação
+    let hoverTimeout: ReturnType<typeof setTimeout> | null = null;
+    let lastHoveredId: string | null = null;
+
+    const onMouseMove = (e: MouseEvent) => {
+      const target = (e.target as HTMLElement).closest?.(".cm-annotation-highlight") as HTMLElement | null;
+      const annId = target?.getAttribute("data-annotation-id");
+
+      if (annId && annId !== lastHoveredId) {
+        lastHoveredId = annId;
+        if (hoverTimeout) clearTimeout(hoverTimeout);
+        hoverTimeout = setTimeout(() => {
+          const ann = annotationsRef.current.find((a) => a.id === annId);
+          if (ann) {
+            onAnnotationHoverRef.current?.(ann, { top: e.clientY, left: e.clientX });
+          }
+        }, 300);
+      } else if (!annId && lastHoveredId) {
+        lastHoveredId = null;
+        if (hoverTimeout) clearTimeout(hoverTimeout);
+      }
+    };
+
     el.addEventListener("mouseup", onMouseUp);
     el.addEventListener("mousedown", onMouseDown);
+    el.addEventListener("mousemove", onMouseMove);
     return () => {
       el.removeEventListener("mouseup", onMouseUp);
       el.removeEventListener("mousedown", onMouseDown);
+      el.removeEventListener("mousemove", onMouseMove);
+      if (hoverTimeout) clearTimeout(hoverTimeout);
       btn.remove();
     };
   }, []);
