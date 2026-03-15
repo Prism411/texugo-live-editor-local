@@ -41,9 +41,8 @@ const annotationThemeCompartment = new Compartment();
 function annotationTheme(color: string) {
   return EditorView.theme({
     ".cm-annotation-highlight": {
-      backgroundColor: `${color}20`,
+      backgroundColor: `${color}22`,
       borderBottom: `2px solid ${color}`,
-      cursor: "help",
     },
   });
 }

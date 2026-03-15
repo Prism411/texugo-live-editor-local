@@ -11,14 +11,14 @@ import {
 } from "@/lib/api";
 import type { Annotation, TexugoUser } from "@/types";
 
-export function useAnnotations() {
+export function useAnnotations(userName?: string) {
   const [user, setUser] = useState<TexugoUser | null>(null);
   const [annotations, setAnnotations] = useState<Annotation[]>([]);
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    identifyUser().then(setUser).catch(() => {});
-  }, []);
+    identifyUser(userName || undefined).then(setUser).catch(() => {});
+  }, [userName]);
 
   const loadAnnotations = useCallback(async () => {
     try {

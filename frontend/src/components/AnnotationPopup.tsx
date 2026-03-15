@@ -98,7 +98,7 @@ export default function AnnotationPopup({
         <>
           <div className={styles.header}>
             <span className={styles.author}>{annotation.author.name}</span>
-            <span className={styles.time}>{timeAgo(annotation.created)}</span>
+            <span className={styles.time} title={new Date(annotation.created).toLocaleString("pt-BR")}>{timeAgo(annotation.created)}</span>
             <button className={styles.closeBtn} onClick={onClose}><X size={12} /></button>
           </div>
 

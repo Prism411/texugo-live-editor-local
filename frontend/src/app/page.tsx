@@ -45,7 +45,7 @@ export default function HomePage() {
     fontSize: prefs.fontSize,
     compileOnOpen: prefs.compileOnOpen,
   });
-  const ann = useAnnotations();
+  const ann = useAnnotations(prefs.userName);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [gitVisible, setGitVisible] = useState(false);
   const [browsingForSettings, setBrowsingForSettings] = useState(false);
@@ -110,6 +110,7 @@ export default function HomePage() {
           onRemoveRecent={ws.removeRecent}
           onUseTemplate={(id) => ws.startBrowseForTemplate(id)}
           onOpenSettings={() => setSettingsOpen(true)}
+          defaultWorkspace={prefs.defaultWorkspace}
         />
         {ws.isBrowsing && ws.browseResult && !browsingForSettings && (
           <FolderBrowser
