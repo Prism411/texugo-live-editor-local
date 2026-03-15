@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useCallback, type ReactNode } from "react";
+import { useRef, useEffect, type ReactNode } from "react";
 import { GripHorizontal } from "lucide-react";
 import styles from "./FloatingWindow.module.css";
 
@@ -22,45 +22,65 @@ export default function FloatingWindow({
   onSizeChange,
   children,
 }: FloatingWindowProps) {
-  const dragRef = useRef<{ startX: number; startY: number; posX: number; posY: number } | null>(null);
-  const resizeRef = useRef<{ startX: number; startY: number; w: number; h: number } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const dragState = useRef<{ startX: number; startY: number; posX: number; posY: number } | null>(null);
+  const resizeState = useRef<{ startX: number; startY: number; w: number; h: number } | null>(null);
+  const posRef = useRef(position);
+  const sizeRef = useRef(size);
+  posRef.current = position;
+  sizeRef.current = size;
 
-  const onDragStart = useCallback((e: React.PointerEvent) => {
-    // só arrastar se clicar no header (data-drag-handle)
-    const target = e.target as HTMLElement;
-    if (!target.closest("[data-drag-handle]")) return;
-    e.preventDefault();
-    target.closest("[data-drag-handle]")!.setPointerCapture(e.pointerId);
-    dragRef.current = { startX: e.clientX, startY: e.clientY, posX: position.x, posY: position.y };
-  }, [position]);
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || mode === "docked") return;
 
-  const onDragMove = useCallback((e: React.PointerEvent) => {
-    if (!dragRef.current) return;
-    onPositionChange({
-      x: Math.max(0, dragRef.current.posX + (e.clientX - dragRef.current.startX)),
-      y: Math.max(0, dragRef.current.posY + (e.clientY - dragRef.current.startY)),
-    });
-  }, [onPositionChange]);
+    const onMouseDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
 
-  const onDragEnd = useCallback(() => { dragRef.current = null; }, []);
+      // resize handle
+      if (target.closest("[data-resize-handle]")) {
+        e.preventDefault();
+        resizeState.current = { startX: e.clientX, startY: e.clientY, w: sizeRef.current.width, h: sizeRef.current.height };
+        return;
+      }
 
-  const onResizeStart = useCallback((e: React.PointerEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
-    resizeRef.current = { startX: e.clientX, startY: e.clientY, w: size.width, h: size.height };
-  }, [size]);
+      // drag handle — mas não se clicar em botão/input
+      if (target.closest("[data-drag-handle]") && !target.closest("button, input, a, select")) {
+        e.preventDefault();
+        dragState.current = { startX: e.clientX, startY: e.clientY, posX: posRef.current.x, posY: posRef.current.y };
+      }
+    };
 
-  const onResizeMove = useCallback((e: React.PointerEvent) => {
-    if (!resizeRef.current) return;
-    onSizeChange({
-      width: Math.max(220, resizeRef.current.w + (e.clientX - resizeRef.current.startX)),
-      height: Math.max(150, resizeRef.current.h + (e.clientY - resizeRef.current.startY)),
-    });
-  }, [onSizeChange]);
+    const onMouseMove = (e: MouseEvent) => {
+      if (dragState.current) {
+        onPositionChange({
+          x: Math.max(0, dragState.current.posX + (e.clientX - dragState.current.startX)),
+          y: Math.max(0, dragState.current.posY + (e.clientY - dragState.current.startY)),
+        });
+      }
+      if (resizeState.current) {
+        onSizeChange({
+          width: Math.max(220, resizeState.current.w + (e.clientX - resizeState.current.startX)),
+          height: Math.max(150, resizeState.current.h + (e.clientY - resizeState.current.startY)),
+        });
+      }
+    };
 
-  const onResizeEnd = useCallback(() => { resizeRef.current = null; }, []);
+    const onMouseUp = () => {
+      dragState.current = null;
+      resizeState.current = null;
+    };
+
+    el.addEventListener("mousedown", onMouseDown);
+    document.addEventListener("mousemove", onMouseMove);
+    document.addEventListener("mouseup", onMouseUp);
+
+    return () => {
+      el.removeEventListener("mousedown", onMouseDown);
+      document.removeEventListener("mousemove", onMouseMove);
+      document.removeEventListener("mouseup", onMouseUp);
+    };
+  }, [mode, onPositionChange, onSizeChange]);
 
   if (mode === "docked") {
     return <>{children}</>;
@@ -71,19 +91,11 @@ export default function FloatingWindow({
       ref={containerRef}
       className={styles.floating}
       style={{ left: position.x, top: position.y, width: size.width, height: size.height }}
-      onPointerDown={onDragStart}
-      onPointerMove={onDragMove}
-      onPointerUp={onDragEnd}
     >
       <div className={styles.content}>
         {children}
       </div>
-      <div
-        className={styles.resizeHandle}
-        onPointerDown={onResizeStart}
-        onPointerMove={onResizeMove}
-        onPointerUp={onResizeEnd}
-      >
+      <div className={styles.resizeHandle} data-resize-handle>
         <GripHorizontal size={10} />
       </div>
     </div>
