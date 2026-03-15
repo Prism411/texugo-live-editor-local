@@ -1,6 +1,7 @@
 "use client";
 
 import { Play, Save, Download, RotateCcw } from "lucide-react";
+import styles from "./Toolbar.module.css";
 
 interface ToolbarProps {
   activeFile: string | null;
@@ -22,20 +23,20 @@ export default function Toolbar({
   onRefreshTree,
 }: ToolbarProps) {
   return (
-    <div className="toolbar">
-      <span className="toolbar-title">texugo</span>
+    <div className={styles.toolbar}>
+      <span className={styles.title}>texugo</span>
 
-      <span className="toolbar-file">
+      <span className={styles.filePath}>
         {activeFile || "nenhum arquivo aberto"}
         {hasUnsavedChanges && " *"}
       </span>
 
-      <button className="toolbar-btn" onClick={onRefreshTree} title="atualizar árvore de arquivos">
+      <button className={styles.btn} onClick={onRefreshTree} title="atualizar árvore de arquivos">
         <RotateCcw size={14} />
       </button>
 
       <button
-        className="toolbar-btn"
+        className={styles.btn}
         onClick={onSave}
         disabled={!activeFile || !hasUnsavedChanges}
         title="salvar (Ctrl+S)"
@@ -45,7 +46,7 @@ export default function Toolbar({
       </button>
 
       <button
-        className="toolbar-btn primary"
+        className={styles.btnPrimary}
         onClick={onCompile}
         disabled={!activeFile || isCompiling || !activeFile.endsWith(".tex")}
         title="compilar (Ctrl+Enter)"
@@ -55,12 +56,7 @@ export default function Toolbar({
       </button>
 
       {pdfUrl && (
-        <a
-          className="toolbar-btn"
-          href={pdfUrl}
-          download
-          title="baixar pdf"
-        >
+        <a className={styles.btn} href={pdfUrl} download title="baixar pdf">
           <Download size={14} />
           pdf
         </a>

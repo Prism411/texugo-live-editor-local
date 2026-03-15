@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { FileText } from "lucide-react";
+import styles from "./PdfViewer.module.css";
 
 interface PdfViewerProps {
   pdfUrl: string | null;
+  isCompiling?: boolean;
 }
 
-export default function PdfViewer({ pdfUrl }: PdfViewerProps) {
+export default function PdfViewer({ pdfUrl, isCompiling }: PdfViewerProps) {
   const [cacheBust, setCacheBust] = useState(0);
 
   useEffect(() => {
@@ -16,22 +18,28 @@ export default function PdfViewer({ pdfUrl }: PdfViewerProps) {
     }
   }, [pdfUrl]);
 
-  if (!pdfUrl) {
-    return (
-      <div className="pdf-placeholder">
-        <FileText size={48} />
-        <span>compile um arquivo .tex para visualizar o pdf</span>
-        <span style={{ fontSize: 12, opacity: 0.6 }}>Ctrl+Enter ou clique em Compilar</span>
-      </div>
-    );
-  }
-
   return (
-    <iframe
-      key={cacheBust}
-      src={`${pdfUrl}#toolbar=1&view=FitH`}
-      style={{ width: "100%", height: "100%", border: "none" }}
-      title="PDF Preview"
-    />
+    <div className={styles.panel}>
+      <div className={styles.header}>
+        <span>preview</span>
+        {isCompiling && <span className={styles.compiling}>compilando...</span>}
+      </div>
+      <div className={styles.viewer}>
+        {pdfUrl ? (
+          <iframe
+            key={cacheBust}
+            src={`${pdfUrl}#toolbar=1&view=FitH`}
+            className={styles.iframe}
+            title="PDF Preview"
+          />
+        ) : (
+          <div className={styles.placeholder}>
+            <FileText size={48} />
+            <span>compile um arquivo .tex para visualizar o pdf</span>
+            <span className={styles.hint}>Ctrl+Enter ou clique em Compilar</span>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

@@ -2,12 +2,20 @@
 
 import { useState } from "react";
 import { ChevronRight, ChevronDown, File, Folder, FolderOpen } from "lucide-react";
-import type { FileNode } from "@/lib/api";
+import type { FileNode } from "@/types";
+import styles from "./FileExplorer.module.css";
 
 interface FileExplorerProps {
   tree: FileNode[];
   activeFile: string | null;
   onFileSelect: (path: string) => void;
+}
+
+const TEX_EXTENSIONS = new Set([".tex", ".bib", ".sty", ".cls"]);
+
+function isTexRelated(name: string): boolean {
+  const ext = name.slice(name.lastIndexOf("."));
+  return TEX_EXTENSIONS.has(ext);
 }
 
 function FileTreeItem({
@@ -23,15 +31,15 @@ function FileTreeItem({
 }) {
   const [expanded, setExpanded] = useState(depth === 0);
   const isActive = activeFile === node.path;
-  const isTexFile = node.name.endsWith(".tex") || node.name.endsWith(".bib") || node.name.endsWith(".sty") || node.name.endsWith(".cls");
+  const indent = { paddingLeft: 12 + depth * 16 };
 
   if (node.type === "directory") {
     return (
       <>
         <button
-          className={`file-item directory`}
+          className={`${styles.item} ${styles.itemDirectory}`}
           onClick={() => setExpanded(!expanded)}
-          style={{ paddingLeft: 12 + depth * 16 }}
+          style={indent}
         >
           {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
           {expanded ? <FolderOpen size={14} /> : <Folder size={14} />}
@@ -51,14 +59,14 @@ function FileTreeItem({
     );
   }
 
+  const itemClass = isActive ? styles.itemActive : styles.item;
+  const dimClass = isTexRelated(node.name) ? "" : ` ${styles.itemDimmed}`;
+
   return (
     <button
-      className={`file-item${isActive ? " active" : ""}`}
+      className={`${itemClass}${dimClass}`}
       onClick={() => onFileSelect(node.path)}
-      style={{
-        paddingLeft: 12 + depth * 16,
-        opacity: isTexFile ? 1 : 0.6,
-      }}
+      style={indent}
     >
       <File size={14} />
       {node.name}
@@ -68,8 +76,8 @@ function FileTreeItem({
 
 export default function FileExplorer({ tree, activeFile, onFileSelect }: FileExplorerProps) {
   return (
-    <div className="file-explorer">
-      <div className="file-explorer-header">workspace</div>
+    <div className={styles.explorer}>
+      <div className={styles.header}>workspace</div>
       {tree.map((node) => (
         <FileTreeItem
           key={node.path}
@@ -80,7 +88,7 @@ export default function FileExplorer({ tree, activeFile, onFileSelect }: FileExp
         />
       ))}
       {tree.length === 0 && (
-        <div style={{ padding: "12px", fontSize: 12, color: "var(--text-muted)" }}>
+        <div className={styles.emptyMessage}>
           nenhum arquivo encontrado no workspace
         </div>
       )}

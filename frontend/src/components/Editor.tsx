@@ -9,6 +9,7 @@ import { searchKeymap, highlightSelectionMatches } from "@codemirror/search";
 import { autocompletion, closeBrackets } from "@codemirror/autocomplete";
 import { latex } from "codemirror-lang-latex";
 import { oneDark } from "@codemirror/theme-one-dark";
+import styles from "./Editor.module.css";
 
 interface EditorProps {
   content: string;
@@ -105,5 +106,5 @@ export default function Editor({ content, onChange, onSave }: EditorProps) {
     }
   }, [content]);
 
-  return <div ref={containerRef} className="editor-container" />;
+  return <div ref={containerRef} className={styles.container} />;
 }
