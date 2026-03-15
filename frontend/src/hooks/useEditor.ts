@@ -10,7 +10,27 @@ import {
 } from "@/lib/api";
 import type { FileNode, EditorStatus } from "@/types";
 
-export function useEditor() {
+export interface EditorState {
+  tree: FileNode[];
+  activeFile: string | null;
+  content: string;
+  pdfUrl: string | null;
+  isCompiling: boolean;
+  log: string;
+  logIsError: boolean;
+  hasUnsavedChanges: boolean;
+  status: EditorStatus;
+}
+
+export interface EditorActions {
+  setContent: (content: string) => void;
+  loadTree: () => Promise<void>;
+  handleFileSelect: (path: string) => Promise<void>;
+  handleSave: () => Promise<void>;
+  handleCompile: () => Promise<void>;
+}
+
+export function useEditor(): EditorState & EditorActions {
   const [tree, setTree] = useState<FileNode[]>([]);
   const [activeFile, setActiveFile] = useState<string | null>(null);
   const [content, setContent] = useState("");
@@ -98,31 +118,6 @@ export function useEditor() {
     }
   }, [activeFile, content, hasUnsavedChanges]);
 
-  const statusText = () => {
-    switch (status) {
-      case "saved":
-        return "salvo";
-      case "compiled":
-        return "compilado";
-      case "error":
-        return "erro";
-      default:
-        return hasUnsavedChanges ? "não salvo" : "pronto";
-    }
-  };
-
-  const statusClass = () => {
-    switch (status) {
-      case "saved":
-      case "compiled":
-        return "statusSuccess";
-      case "error":
-        return "statusError";
-      default:
-        return isCompiling ? "statusCompiling" : "";
-    }
-  };
-
   return {
     tree,
     activeFile,
@@ -132,12 +127,11 @@ export function useEditor() {
     log,
     logIsError,
     hasUnsavedChanges,
+    status,
     setContent,
     loadTree,
     handleFileSelect,
     handleSave,
     handleCompile,
-    statusText,
-    statusClass,
   };
 }
