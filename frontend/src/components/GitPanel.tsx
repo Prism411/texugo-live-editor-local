@@ -24,11 +24,12 @@ import PanelHeader from "./PanelHeader";
 interface GitPanelProps {
   onLog: (msg: string, isError: boolean) => void;
   onFloat?: () => void;
+  onDock?: () => void;
   onClose?: () => void;
   isFloating?: boolean;
 }
 
-export default function GitPanel({ onLog, onFloat, onClose, isFloating }: GitPanelProps) {
+export default function GitPanel({ onLog, onFloat, onDock, onClose, isFloating }: GitPanelProps) {
   const [status, setStatus] = useState<GitStatus>({ is_repo: false });
   const [commits, setCommits] = useState<GitCommit[]>([]);
   const [branches, setBranches] = useState<string[]>([]);
@@ -81,7 +82,7 @@ export default function GitPanel({ onLog, onFloat, onClose, isFloating }: GitPan
   if (!status.is_repo) {
     return (
       <div className={styles.panel}>
-        <PanelHeader title="git" icon={<GitBranch size={12} />} onFloat={onFloat} onClose={onClose} isFloating={isFloating} />
+        <PanelHeader title="git" icon={<GitBranch size={12} />} onFloat={onFloat} onDock={onDock} onClose={onClose} isFloating={isFloating} />
         <div className={styles.empty}>
           <p>nenhum repositório git nesta pasta</p>
           <button className={styles.initBtn} onClick={() => run("git init", gitInit)} disabled={loading}>
@@ -99,7 +100,7 @@ export default function GitPanel({ onLog, onFloat, onClose, isFloating }: GitPan
 
   return (
     <div className={styles.panel}>
-      <PanelHeader title="git" icon={<GitBranch size={12} />} onFloat={onFloat} onClose={onClose} isFloating={isFloating}>
+      <PanelHeader title="git" icon={<GitBranch size={12} />} onFloat={onFloat} onDock={onDock} onClose={onClose} isFloating={isFloating}>
         <button className={styles.branchBtn} onClick={() => setShowBranches(!showBranches)}>
           {currentBranch || "detached"} <ChevronDown size={10} />
         </button>

@@ -266,6 +266,7 @@ export default function HomePage() {
             onGoTo={(pos) => setScrollToPos(pos)}
             onClearSelection={() => setPendingSelection(null)}
             onFloat={() => fp.toggleMode("annotations")}
+            onDock={() => fp.toggleMode("annotations")}
             onClose={ann.toggle}
             isFloating={fp.panels.annotations.mode === "floating"}
           />
@@ -336,7 +337,7 @@ export default function HomePage() {
       )}
       {gitVisible && fp.panels.git.mode === "floating" && (
         <FloatingWindow {...fp.getProps("git")}>
-          <GitPanel onLog={editor.updateLog} onFloat={() => fp.toggleMode("git")} onClose={() => setGitVisible(false)} isFloating />
+          <GitPanel onLog={editor.updateLog} onFloat={() => fp.toggleMode("git")} onDock={() => fp.toggleMode("git")} onClose={() => setGitVisible(false)} isFloating />
         </FloatingWindow>
       )}
       {ann.visible && fp.panels.annotations.mode === "floating" && (
@@ -356,6 +357,7 @@ export default function HomePage() {
             onGoTo={(pos) => setScrollToPos(pos)}
             onClearSelection={() => setPendingSelection(null)}
             onFloat={() => fp.toggleMode("annotations")}
+            onDock={() => fp.toggleMode("annotations")}
             onClose={ann.toggle}
             isFloating
           />
@@ -365,7 +367,7 @@ export default function HomePage() {
       {editor.logVisible && fp.panels.console.mode === "floating" && (
         <FloatingWindow {...fp.getProps("console")}>
           <div className={editor.logIsError ? styles.logPanelError : styles.logPanel} style={{ height: "100%" }}>
-            <PanelHeader title="log" icon={<ScrollText size={12} />} onClose={editor.toggleLog} isFloating />
+            <PanelHeader title="log" icon={<ScrollText size={12} />} onDock={() => fp.toggleMode("console")} onClose={editor.toggleLog} isFloating />
             <div className={styles.logContent}>
               {editor.log || "sem output"}
             </div>

@@ -18,6 +18,7 @@ interface AnnotationsPanelProps {
   onGoTo: (charFrom: number) => void;
   onClearSelection: () => void;
   onFloat?: () => void;
+  onDock?: () => void;
   onClose?: () => void;
   isFloating?: boolean;
 }
@@ -32,6 +33,7 @@ export default function AnnotationsPanel({
   onGoTo,
   onClearSelection,
   onFloat,
+  onDock,
   onClose,
   isFloating,
 }: AnnotationsPanelProps) {
@@ -58,7 +60,7 @@ export default function AnnotationsPanel({
 
   return (
     <div className={styles.panel}>
-      <PanelHeader title="anotações" icon={<MessageSquare size={12} />} onFloat={onFloat} onClose={onClose} isFloating={isFloating}>
+      <PanelHeader title="anotações" icon={<MessageSquare size={12} />} onFloat={onFloat} onDock={onDock} onClose={onClose} isFloating={isFloating}>
         {pending.length > 0 && <span className={styles.count}>{pending.length}</span>}
       </PanelHeader>
 
