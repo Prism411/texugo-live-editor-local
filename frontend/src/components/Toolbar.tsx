@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Play, Save, RotateCcw, Settings, GitBranch, MessageSquare, Terminal, Plus } from "lucide-react";
+import { Play, Save, RotateCcw, Settings, GitBranch, MessageSquare, Terminal, Plus, ScrollText } from "lucide-react";
 import TexugoIcon from "./TexugoIcon";
 import styles from "./Toolbar.module.css";
 
@@ -105,9 +105,9 @@ export default function Toolbar({
         className={`${styles.toggleBtn} ${consoleVisible ? styles.toggleActive : ""}`}
         onClick={onToggleConsole}
         onDoubleClick={() => onFloatPanel?.("console")}
-        title="console (duplo-clique: desacoplar)"
+        title="log de compilação (duplo-clique: desacoplar)"
       >
-        <Terminal size={14} />
+        <ScrollText size={14} />
       </button>
 
       {onNewTerminal && (

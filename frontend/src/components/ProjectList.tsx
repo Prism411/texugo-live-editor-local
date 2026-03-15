@@ -60,7 +60,7 @@ export default function ProjectList({
       </div>
 
       {templates.length > 0 && (
-        <div className={styles.templatesSection}>
+        <div className={styles.templatesSection} style={{ width: "100%", maxWidth: 900 }}>
           <h2 className={styles.sectionTitle}>
             <FileText size={14} />
             templates
@@ -80,60 +80,54 @@ export default function ProjectList({
         </div>
       )}
 
-      {workspaceProjects.length > 0 && defaultWorkspace && (
-        <div className={styles.recentSection}>
-          <h2 className={styles.sectionTitle}>
-            <Folder size={14} />
-            projetos em {defaultWorkspace.split("/").pop()}
-          </h2>
-          <div className={styles.projectGrid}>
-            {workspaceProjects.map((p) => (
-              <div key={p.path} className={styles.projectCard}>
-                <button className={styles.projectBtn} onClick={() => onOpenProject(p.path)}>
-                  <Folder size={20} />
-                  <div className={styles.projectInfo}>
-                    <span className={styles.projectName}>{p.name}</span>
-                    <span className={styles.projectPath}>{p.path}</span>
+      {(workspaceProjects.length > 0 || recentProjects.length > 0) && (
+        <div className={styles.columns}>
+          {workspaceProjects.length > 0 && defaultWorkspace && (
+            <div className={styles.column}>
+              <h2 className={styles.sectionTitle}>
+                <Folder size={14} />
+                projetos em {defaultWorkspace.split("/").pop()}
+              </h2>
+              <div className={styles.projectGrid}>
+                {workspaceProjects.map((p) => (
+                  <div key={p.path} className={styles.projectCard}>
+                    <button className={styles.projectBtn} onClick={() => onOpenProject(p.path)}>
+                      <Folder size={20} />
+                      <div className={styles.projectInfo}>
+                        <span className={styles.projectName}>{p.name}</span>
+                        <span className={styles.projectPath}>{p.path}</span>
+                      </div>
+                    </button>
                   </div>
-                </button>
+                ))}
               </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {recentProjects.length > 0 && (
-        <div className={styles.recentSection}>
-          <h2 className={styles.sectionTitle}>
-            <Clock size={14} />
-            projetos recentes
-          </h2>
-          <div className={styles.projectGrid}>
-            {recentProjects.map((project) => (
-              <div key={project.path} className={styles.projectCard}>
-                <button
-                  className={styles.projectBtn}
-                  onClick={() => onOpenProject(project.path)}
-                >
-                  <Folder size={20} />
-                  <div className={styles.projectInfo}>
-                    <span className={styles.projectName}>{project.name}</span>
-                    <span className={styles.projectPath}>{project.path}</span>
-                    <span className={styles.projectDate}>
-                      {formatDate(project.last_opened)}
-                    </span>
+            </div>
+          )}
+          {recentProjects.length > 0 && (
+            <div className={styles.column}>
+              <h2 className={styles.sectionTitle}>
+                <Clock size={14} />
+                projetos recentes
+              </h2>
+              <div className={styles.projectGrid}>
+                {recentProjects.map((project) => (
+                  <div key={project.path} className={styles.projectCard}>
+                    <button className={styles.projectBtn} onClick={() => onOpenProject(project.path)}>
+                      <Folder size={20} />
+                      <div className={styles.projectInfo}>
+                        <span className={styles.projectName}>{project.name}</span>
+                        <span className={styles.projectPath}>{project.path}</span>
+                        <span className={styles.projectDate}>{formatDate(project.last_opened)}</span>
+                      </div>
+                    </button>
+                    <button className={styles.removeBtn} onClick={() => onRemoveRecent(project.path)} title="remover dos recentes">
+                      <Trash2 size={14} />
+                    </button>
                   </div>
-                </button>
-                <button
-                  className={styles.removeBtn}
-                  onClick={() => onRemoveRecent(project.path)}
-                  title="remover dos recentes"
-                >
-                  <Trash2 size={14} />
-                </button>
+                ))}
               </div>
-            ))}
-          </div>
+            </div>
+          )}
         </div>
       )}
     </div>

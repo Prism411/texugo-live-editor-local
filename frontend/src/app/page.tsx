@@ -59,12 +59,20 @@ export default function HomePage() {
   const [hoveredAnnotation, setHoveredAnnotation] = useState<Annotation | null>(null);
   const [hoverPos, setHoverPos] = useState<{ top: number; left: number } | null>(null);
   const [scrollToPos, setScrollToPos] = useState<number | null>(null);
-  const [terminals, setTerminals] = useState<string[]>([]);
+  const [terminals, setTerminals] = useState<{ id: string; x: number; y: number; w: number; h: number }[]>([]);
   const addTerminal = useCallback(() => {
-    setTerminals((prev) => [...prev, `${prev.length + 1}`]);
+    setTerminals((prev) => [...prev, {
+      id: `${prev.length + 1}`,
+      x: 120 + prev.length * 30,
+      y: 120 + prev.length * 30,
+      w: 600, h: 350,
+    }]);
   }, []);
   const removeTerminal = useCallback((id: string) => {
-    setTerminals((prev) => prev.filter((t) => t !== id));
+    setTerminals((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+  const updateTerminal = useCallback((id: string, update: Partial<{ x: number; y: number; w: number; h: number }>) => {
+    setTerminals((prev) => prev.map((t) => t.id === id ? { ...t, ...update } : t));
   }, []);
 
   useFileSync({
@@ -324,17 +332,17 @@ export default function HomePage() {
 
       {/* floating panels */}
       {fp.panels.pdf.mode === "floating" && (
-        <FloatingWindow {...fp.getProps("pdf")} title="pdf" onClose={() => fp.toggleMode("pdf")}>
+        <FloatingWindow {...fp.getProps("pdf")}>
           <PdfViewer pdfUrl={editor.pdfUrl} isCompiling={editor.isCompiling} />
         </FloatingWindow>
       )}
       {gitVisible && fp.panels.git.mode === "floating" && (
-        <FloatingWindow {...fp.getProps("git")} title="git" onClose={() => setGitVisible(false)}>
+        <FloatingWindow {...fp.getProps("git")}>
           <GitPanel onLog={editor.updateLog} onFloat={() => fp.toggleMode("git")} onClose={() => setGitVisible(false)} isFloating />
         </FloatingWindow>
       )}
       {ann.visible && fp.panels.annotations.mode === "floating" && (
-        <FloatingWindow {...fp.getProps("annotations")} title="anotações" onClose={ann.toggle}>
+        <FloatingWindow {...fp.getProps("annotations")}>
           <AnnotationsPanel
             annotations={ann.annotations} currentFile={editor.activeFile}
             pendingSelection={pendingSelection}
@@ -357,20 +365,17 @@ export default function HomePage() {
       )}
 
       {/* terminais flutuantes */}
-      {terminals.map((tid) => (
+      {terminals.map((t) => (
         <FloatingWindow
-          key={tid}
-          id={`terminal-${tid}`}
-          title={`terminal ${tid}`}
+          key={t.id}
+          id={`terminal-${t.id}`}
           mode="floating"
-          position={{ x: 100 + Number(tid) * 30, y: 100 + Number(tid) * 30 }}
-          size={{ width: 600, height: 350 }}
-          onPositionChange={() => {}}
-          onSizeChange={() => {}}
-          onToggleMode={() => removeTerminal(tid)}
-          onClose={() => removeTerminal(tid)}
+          position={{ x: t.x, y: t.y }}
+          size={{ width: t.w, height: t.h }}
+          onPositionChange={(pos) => updateTerminal(t.id, pos)}
+          onSizeChange={(s) => updateTerminal(t.id, { w: s.width, h: s.height })}
         >
-          <TerminalPanel id={tid} onClose={() => removeTerminal(tid)} />
+          <TerminalPanel id={t.id} onClose={() => removeTerminal(t.id)} isFloating />
         </FloatingWindow>
       ))}
 

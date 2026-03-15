@@ -46,7 +46,6 @@ export function useFloatingPanels() {
     size: { width: panels[id].width, height: panels[id].height },
     onPositionChange: (pos: { x: number; y: number }) => updatePosition(id, pos),
     onSizeChange: (size: { width: number; height: number }) => updateSize(id, size),
-    onToggleMode: () => toggleMode(id),
   }), [panels, toggleMode, updatePosition, updateSize]);
 
   return { panels, toggleMode, getProps };

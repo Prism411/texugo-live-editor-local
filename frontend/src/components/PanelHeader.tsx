@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Maximize2, Minimize2, X } from "lucide-react";
+import { Maximize2, X } from "lucide-react";
 import styles from "./PanelHeader.module.css";
 
 interface PanelHeaderProps {
@@ -22,24 +22,22 @@ export default function PanelHeader({
   children,
 }: PanelHeaderProps) {
   return (
-    <div className={styles.header}>
+    <div className={styles.header} data-drag-handle style={isFloating ? { cursor: "grab" } : undefined}>
       {icon}
       <span className={styles.title}>{title}</span>
       {children}
-      {!isFloating && (
-        <div className={styles.actions}>
-          {onFloat && (
-            <button className={styles.btn} onClick={onFloat} title="desacoplar janela">
-              <Maximize2 size={11} />
-            </button>
-          )}
-          {onClose && (
-            <button className={styles.btn} onClick={onClose} title="fechar">
-              <X size={11} />
-            </button>
-          )}
-        </div>
-      )}
+      <div className={styles.actions}>
+        {onFloat && !isFloating && (
+          <button className={styles.btn} onClick={(e) => { e.stopPropagation(); onFloat(); }} title="desacoplar janela">
+            <Maximize2 size={11} />
+          </button>
+        )}
+        {onClose && (
+          <button className={styles.btn} onClick={(e) => { e.stopPropagation(); onClose(); }} title="fechar">
+            <X size={11} />
+          </button>
+        )}
+      </div>
     </div>
   );
 }
