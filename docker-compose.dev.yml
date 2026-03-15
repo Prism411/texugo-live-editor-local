@@ -23,6 +23,10 @@ services:
       - ./backend/app:/app/app
       - ${WORKSPACE_PATH:-./_workspace}:/workspace
       - ${HOME}:/host-home
+      - texugo-data:/root/.texugo
+
+volumes:
+  texugo-data:
     environment:
       - WORKSPACE_DIR=/workspace
       - HOST_HOME=/host-home
