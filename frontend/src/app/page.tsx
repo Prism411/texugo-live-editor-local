@@ -137,11 +137,7 @@ export default function HomePage() {
         </div>
 
         {gitVisible && (
-          <GitPanel
-            onLog={(msg, isError) => {
-              editor.toggleLog();
-            }}
-          />
+          <GitPanel onLog={editor.updateLog} />
         )}
 
         {ann.visible && (

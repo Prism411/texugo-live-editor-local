@@ -8,7 +8,7 @@ import { syntaxHighlighting, defaultHighlightStyle, bracketMatching, foldGutter 
 import { searchKeymap, highlightSelectionMatches } from "@codemirror/search";
 import { autocompletion, closeBrackets } from "@codemirror/autocomplete";
 import { latex } from "codemirror-lang-latex";
-import { oneDark } from "@codemirror/theme-one-dark";
+import { oneDarkTheme } from "@codemirror/theme-one-dark";
 import { createLatexHighlight } from "@/lib/latex-highlight";
 import type { SyntaxColors } from "@/types";
 import styles from "./Editor.module.css";
@@ -70,10 +70,10 @@ export default function Editor({ content, onChange, onSave, fontSize = 14, synta
         closeBrackets(),
         autocompletion(),
         highlightSelectionMatches(),
-        syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
         latex(),
-        oneDark,
+        oneDarkTheme,
         highlightCompartment.of(createLatexHighlight(colors)),
+        syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
         fontSizeCompartment.of(fontSizeTheme(fontSize)),
         keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
         saveKeymap(),

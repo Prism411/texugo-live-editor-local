@@ -177,5 +177,6 @@ export function useEditor(settings: Settings): EditorState & EditorActions {
     handleSave,
     handleCompile,
     toggleLog,
+    updateLog,
   };
 }
