@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   fetchFileTree,
   readFile,
@@ -8,7 +8,7 @@ import {
   compileFile,
   getPdfUrl,
 } from "@/lib/api";
-import type { FileNode, EditorStatus } from "@/types";
+import type { FileNode, EditorStatus, Settings } from "@/types";
 
 export interface EditorState {
   tree: FileNode[];
@@ -32,7 +32,7 @@ export interface EditorActions {
   toggleLog: () => void;
 }
 
-export function useEditor(): EditorState & EditorActions {
+export function useEditor(settings: Settings): EditorState & EditorActions {
   const [tree, setTree] = useState<FileNode[]>([]);
   const [activeFile, setActiveFile] = useState<string | null>(null);
   const [content, setContent] = useState("");
@@ -45,6 +45,7 @@ export function useEditor(): EditorState & EditorActions {
   const [status, setStatus] = useState<EditorStatus>("idle");
 
   const hasUnsavedChanges = content !== savedContent;
+  const compilingRef = useRef(false);
 
   const updateLog = useCallback((message: string, isError: boolean) => {
     setLog(message);
@@ -63,7 +64,7 @@ export function useEditor(): EditorState & EditorActions {
     } catch {
       updateLog("erro ao carregar árvore de arquivos", true);
     }
-  }, []);
+  }, [updateLog]);
 
   useEffect(() => {
     loadTree();
@@ -79,26 +80,15 @@ export function useEditor(): EditorState & EditorActions {
     } catch {
       updateLog(`erro ao abrir: ${path}`, true);
     }
-  }, []);
+  }, [updateLog]);
 
-  const handleSave = useCallback(async () => {
-    if (!activeFile || !hasUnsavedChanges) return;
-    try {
-      await saveFile(activeFile, content);
-      setSavedContent(content);
-      setStatus("saved");
-      setTimeout(() => setStatus("idle"), 2000);
-    } catch {
-      updateLog("erro ao salvar arquivo", true);
-    }
-  }, [activeFile, content, hasUnsavedChanges]);
+  const doCompile = useCallback(async (file: string, currentContent: string, unsaved: boolean) => {
+    if (!file.endsWith(".tex") || compilingRef.current) return;
 
-  const handleCompile = useCallback(async () => {
-    if (!activeFile || !activeFile.endsWith(".tex")) return;
-
-    if (hasUnsavedChanges) {
-      await saveFile(activeFile, content);
-      setSavedContent(content);
+    compilingRef.current = true;
+    if (unsaved) {
+      await saveFile(file, currentContent);
+      setSavedContent(currentContent);
     }
 
     setIsCompiling(true);
@@ -106,7 +96,7 @@ export function useEditor(): EditorState & EditorActions {
     updateLog("compilando...", false);
 
     try {
-      const result = await compileFile(activeFile);
+      const result = await compileFile(file);
       if (result.success && result.pdf_path) {
         setPdfUrl(getPdfUrl(result.pdf_path));
         setStatus("compiled");
@@ -120,8 +110,41 @@ export function useEditor(): EditorState & EditorActions {
       updateLog("erro de conexão com o servidor", true);
     } finally {
       setIsCompiling(false);
+      compilingRef.current = false;
     }
-  }, [activeFile, content, hasUnsavedChanges]);
+  }, [updateLog]);
+
+  const handleCompile = useCallback(async () => {
+    if (!activeFile) return;
+    await doCompile(activeFile, content, hasUnsavedChanges);
+  }, [activeFile, content, hasUnsavedChanges, doCompile]);
+
+  const handleSave = useCallback(async () => {
+    if (!activeFile || !hasUnsavedChanges) return;
+    try {
+      await saveFile(activeFile, content);
+      setSavedContent(content);
+      setStatus("saved");
+      setTimeout(() => setStatus("idle"), 2000);
+
+      if (settings.compileMode === "on-save" && activeFile.endsWith(".tex")) {
+        doCompile(activeFile, content, false);
+      }
+    } catch {
+      updateLog("erro ao salvar arquivo", true);
+    }
+  }, [activeFile, content, hasUnsavedChanges, settings.compileMode, doCompile, updateLog]);
+
+  // auto-compile: debounce após parar de digitar
+  useEffect(() => {
+    if (settings.compileMode !== "auto" || !activeFile?.endsWith(".tex") || !hasUnsavedChanges) return;
+
+    const timer = setTimeout(() => {
+      doCompile(activeFile, content, true);
+    }, settings.autoCompileDelay);
+
+    return () => clearTimeout(timer);
+  }, [content, settings.compileMode, settings.autoCompileDelay, activeFile, hasUnsavedChanges, doCompile]);
 
   return {
     tree,
