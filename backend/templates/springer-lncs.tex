@@ -1,28 +1,35 @@
-\documentclass[runningheads]{llncs}
+\documentclass[12pt,a4paper]{article}
 
+\usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{hyperref}
+\usepackage{geometry}
 
-\begin{document}
+\geometry{margin=2.5cm}
 
 \title{Article Title for Springer LNCS}
 
-\author{First Author\inst{1}\orcidID{0000-0000-0000-0000} \and
-Second Author\inst{2}}
+\author{First Author$^{1}$ \and Second Author$^{2}$}
 
-\authorrunning{F. Author et al.}
+\date{}
 
-\institute{University One, City, Country
-\email{author@university.edu}
-\and
-University Two, City, Country}
+\begin{document}
 
 \maketitle
+
+\begin{center}
+\small
+$^{1}$University One, City, Country\\
+\texttt{author@university.edu}\\[0.5em]
+$^{2}$University Two, City, Country
+\end{center}
 
 \begin{abstract}
 The abstract should briefly summarize the contents of the paper.
 
-\keywords{keyword one \and keyword two \and keyword three}
+\noindent\textbf{Keywords:} keyword one, keyword two, keyword three
 \end{abstract}
 
 \section{Introduction}
@@ -45,7 +52,6 @@ Results presentation.
 
 Conclusions and future work.
 
-\bibliographystyle{splncs04}
-\bibliography{references}
+\bibliographystyle{plain}
 
 \end{document}

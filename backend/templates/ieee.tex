@@ -1,4 +1,4 @@
-\documentclass[conference]{IEEEtran}
+\documentclass[12pt,a4paper,twocolumn]{article}
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
@@ -6,24 +6,29 @@
 \usepackage{graphicx}
 \usepackage{hyperref}
 \usepackage{cite}
+\usepackage{geometry}
+\usepackage{mathptmx}
 
-\begin{document}
+\geometry{
+  top=2cm,
+  bottom=2cm,
+  left=1.5cm,
+  right=1.5cm
+}
 
 \title{Paper Title for IEEE Conference}
 
 \author{
-\IEEEauthorblockN{First Author}
-\IEEEauthorblockA{Department of Computer Science\\
-University Name\\
-City, Country\\
-email@university.edu}
-\and
-\IEEEauthorblockN{Second Author}
-\IEEEauthorblockA{Department of Engineering\\
-University Name\\
-City, Country\\
-email2@university.edu}
+First Author$^{1}$ and Second Author$^{2}$\\[0.5em]
+\small $^{1}$Department of Computer Science, University Name\\
+\small City, Country, \texttt{email@university.edu}\\[0.3em]
+\small $^{2}$Department of Engineering, University Name\\
+\small City, Country, \texttt{email2@university.edu}
 }
+
+\date{}
+
+\begin{document}
 
 \maketitle
 
@@ -31,9 +36,7 @@ email2@university.edu}
 This paper presents a novel approach to...
 \end{abstract}
 
-\begin{IEEEkeywords}
-keyword one, keyword two, keyword three
-\end{IEEEkeywords}
+\noindent\textbf{Keywords:} keyword one, keyword two, keyword three
 
 \section{Introduction}
 
@@ -55,7 +58,6 @@ Results and analysis.
 
 Conclusions and future work.
 
-\bibliographystyle{IEEEtran}
-\bibliography{references}
+\bibliographystyle{plain}
 
 \end{document}
