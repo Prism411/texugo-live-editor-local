@@ -4,6 +4,7 @@ import { useState, useCallback } from "react";
 import dynamic from "next/dynamic";
 import { X, Home } from "lucide-react";
 import type { TextSelection } from "@/components/Editor";
+import AnnotationPopup from "@/components/AnnotationPopup";
 import FileExplorer from "@/components/FileExplorer";
 import Toolbar from "@/components/Toolbar";
 import PdfViewer from "@/components/PdfViewer";
@@ -48,11 +49,15 @@ export default function HomePage() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [gitVisible, setGitVisible] = useState(false);
   const [pendingSelection, setPendingSelection] = useState<TextSelection | null>(null);
+  const [popupPos, setPopupPos] = useState<{ top: number; left: number } | null>(null);
+  const [viewingAnnotationId, setViewingAnnotationId] = useState<string | null>(null);
 
   const handleAnnotate = useCallback((selection: TextSelection) => {
     setPendingSelection(selection);
-    if (!ann.visible) ann.toggle();
-  }, [ann]);
+    setViewingAnnotationId(null);
+    // posicionar popup perto do mouse
+    setPopupPos({ top: (window.event as MouseEvent)?.clientY || 200, left: (window.event as MouseEvent)?.clientX || 300 });
+  }, []);
 
   const statusLabel =
     editor.status === "idle" && editor.hasUnsavedChanges
@@ -202,6 +207,29 @@ export default function HomePage() {
           <span>{editor.activeFile || ""}</span>
         </div>
       </div>
+
+      {popupPos && pendingSelection && (
+        <AnnotationPopup
+          isCreating
+          selectedText={pendingSelection.text}
+          top={popupPos.top}
+          left={Math.min(popupPos.left, window.innerWidth - 300)}
+          onCreate={(comment) => {
+            if (editor.activeFile) {
+              ann.addAnnotation(editor.activeFile, comment, {
+                line: pendingSelection.lineFrom,
+                lineEnd: pendingSelection.lineTo,
+                charFrom: pendingSelection.from,
+                charTo: pendingSelection.to,
+                selectedText: pendingSelection.text,
+              });
+            }
+            setPendingSelection(null);
+            setPopupPos(null);
+          }}
+          onClose={() => { setPendingSelection(null); setPopupPos(null); }}
+        />
+      )}
 
       {settingsOpen && (
         <SettingsPanel
