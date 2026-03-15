@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Play, Save, RotateCcw, Settings } from "lucide-react";
+import TexugoIcon from "./TexugoIcon";
 import styles from "./Toolbar.module.css";
 
 interface ToolbarProps {
@@ -29,6 +30,7 @@ export default function Toolbar({
   return (
     <div className={styles.toolbar}>
       {extraLeft}
+      <TexugoIcon size={24} />
       <span className={styles.title}>texugo</span>
 
       <span className={styles.filePath}>
