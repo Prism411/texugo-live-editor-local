@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Play, Save, Download, RotateCcw } from "lucide-react";
 import styles from "./Toolbar.module.css";
 
@@ -11,6 +12,7 @@ interface ToolbarProps {
   onCompile: () => void;
   onSave: () => void;
   onRefreshTree: () => void;
+  extraLeft?: ReactNode;
 }
 
 export default function Toolbar({
@@ -21,9 +23,11 @@ export default function Toolbar({
   onCompile,
   onSave,
   onRefreshTree,
+  extraLeft,
 }: ToolbarProps) {
   return (
     <div className={styles.toolbar}>
+      {extraLeft}
       <span className={styles.title}>texugo</span>
 
       <span className={styles.filePath}>

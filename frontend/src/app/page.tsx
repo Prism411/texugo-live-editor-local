@@ -2,12 +2,15 @@
 
 import dynamic from "next/dynamic";
 import { Panel, PanelGroup } from "react-resizable-panels";
-import { Terminal, X } from "lucide-react";
+import { Terminal, X, Home } from "lucide-react";
 import FileExplorer from "@/components/FileExplorer";
 import Toolbar from "@/components/Toolbar";
 import PdfViewer from "@/components/PdfViewer";
 import ResizeHandle from "@/components/ResizeHandle";
+import ProjectList from "@/components/ProjectList";
+import FolderBrowser from "@/components/FolderBrowser";
 import { useEditor } from "@/hooks/useEditor";
+import { useWorkspace } from "@/hooks/useWorkspace";
 import type { EditorStatus } from "@/types";
 import styles from "./page.module.css";
 
@@ -27,7 +30,8 @@ const STATUS_STYLES: Record<EditorStatus, string> = {
   error: styles.statusError,
 };
 
-export default function Home() {
+export default function HomePage() {
+  const ws = useWorkspace();
   const editor = useEditor();
 
   const statusLabel =
@@ -40,6 +44,31 @@ export default function Home() {
       ? styles.statusCompiling
       : STATUS_STYLES[editor.status];
 
+  if (ws.view === "home") {
+    return (
+      <div className={styles.app}>
+        <ProjectList
+          recentProjects={ws.recentProjects}
+          onOpenProject={(path) => {
+            ws.openProject(path).then(() => editor.loadTree());
+          }}
+          onBrowse={() => ws.startBrowse()}
+          onRemoveRecent={ws.removeRecent}
+        />
+        {ws.isBrowsing && ws.browseResult && (
+          <FolderBrowser
+            browseResult={ws.browseResult}
+            onNavigate={(path) => ws.startBrowse(path)}
+            onSelect={(path) => {
+              ws.openProject(path).then(() => editor.loadTree());
+            }}
+            onClose={ws.closeBrowse}
+          />
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className={styles.app}>
       <Toolbar
@@ -50,6 +79,11 @@ export default function Home() {
         onCompile={editor.handleCompile}
         onSave={editor.handleSave}
         onRefreshTree={editor.loadTree}
+        extraLeft={
+          <button className={styles.homeBtn} onClick={ws.goHome} title="voltar à homepage">
+            <Home size={14} />
+          </button>
+        }
       />
 
       <PanelGroup direction="vertical" autoSaveId="texugo-vertical">
