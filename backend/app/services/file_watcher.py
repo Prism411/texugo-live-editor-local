@@ -27,11 +27,9 @@ class _Handler(FileSystemEventHandler):
         if self._should_ignore(src):
             return
         event_type = event.event_type
-        if event_type in ("closed", "closed_no_write", "modified"):
-            event_type = "modified"
-        elif event_type in ("opened",):
-            return
-        self._watcher._schedule_notify(src, event_type, event.is_directory)
+        # só notificar em events que realmente mudam conteúdo
+        if event_type in ("modified", "created", "deleted", "moved"):
+            self._watcher._schedule_notify(src, event_type, event.is_directory)
 
 
 class WorkspaceWatcher:
