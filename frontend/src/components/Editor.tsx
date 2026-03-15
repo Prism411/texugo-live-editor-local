@@ -2,22 +2,32 @@
 
 import { useEffect, useRef, useCallback } from "react";
 import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter } from "@codemirror/view";
-import { EditorState } from "@codemirror/state";
+import { EditorState, Compartment } from "@codemirror/state";
 import { defaultKeymap, indentWithTab, history, historyKeymap } from "@codemirror/commands";
 import { syntaxHighlighting, defaultHighlightStyle, bracketMatching, foldGutter } from "@codemirror/language";
 import { searchKeymap, highlightSelectionMatches } from "@codemirror/search";
 import { autocompletion, closeBrackets } from "@codemirror/autocomplete";
 import { latex } from "codemirror-lang-latex";
 import { oneDark } from "@codemirror/theme-one-dark";
+import { latexHighlight } from "@/lib/latex-highlight";
 import styles from "./Editor.module.css";
 
 interface EditorProps {
   content: string;
   onChange: (content: string) => void;
   onSave: () => void;
+  fontSize?: number;
 }
 
-export default function Editor({ content, onChange, onSave }: EditorProps) {
+const fontSizeCompartment = new Compartment();
+
+function fontSizeTheme(size: number) {
+  return EditorView.theme({
+    ".cm-scroller": { fontSize: `${size}px` },
+  });
+}
+
+export default function Editor({ content, onChange, onSave, fontSize = 14 }: EditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
@@ -63,6 +73,8 @@ export default function Editor({ content, onChange, onSave }: EditorProps) {
         syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
         latex(),
         oneDark,
+        latexHighlight,
+        fontSizeCompartment.of(fontSizeTheme(fontSize)),
         keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
         saveKeymap(),
         EditorView.updateListener.of((update) => {
@@ -89,6 +101,15 @@ export default function Editor({ content, onChange, onSave }: EditorProps) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // atualizar fontSize dinamicamente via compartment
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    view.dispatch({
+      effects: fontSizeCompartment.reconfigure(fontSizeTheme(fontSize)),
+    });
+  }, [fontSize]);
 
   useEffect(() => {
     const view = viewRef.current;
