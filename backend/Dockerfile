@@ -50,6 +50,10 @@ Hello \\textbf{world} \\textit{cache} $E=mc^2$\n\
 \\begin{tikzpicture}\\draw (0,0) -- (1,1);\\end{tikzpicture}\n\
 \\end{document}\n' > /tmp/texcache/cache.tex && \
     cd /tmp/texcache && tectonic -X compile cache.tex && \
+    printf '\\documentclass[conference]{IEEEtran}\n\\begin{document}\ntest\n\\end{document}\n' > /tmp/texcache/ieee.tex && \
+    tectonic -X compile /tmp/texcache/ieee.tex && \
+    printf '\\documentclass[runningheads]{llncs}\n\\begin{document}\ntest\n\\end{document}\n' > /tmp/texcache/llncs.tex && \
+    tectonic -X compile /tmp/texcache/llncs.tex && \
     rm -rf /tmp/texcache
 
 WORKDIR /app
