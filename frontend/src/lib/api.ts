@@ -1,8 +1,6 @@
 import { API_URL } from "./config";
 import type { FileNode, CompileResult } from "@/types";
 
-export type { FileNode, CompileResult };
-
 export async function fetchFileTree(): Promise<FileNode[]> {
   const res = await fetch(`${API_URL}/api/files/tree`);
   if (!res.ok) throw new Error("Failed to fetch file tree");
