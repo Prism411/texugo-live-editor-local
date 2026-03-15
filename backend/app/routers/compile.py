@@ -37,4 +37,5 @@ async def get_pdf(file_path: str):
         path=str(pdf_path),
         media_type="application/pdf",
         filename=pdf_path.name,
+        content_disposition_type="inline",
     )

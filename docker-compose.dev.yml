@@ -22,5 +22,7 @@ services:
     volumes:
       - ./backend/app:/app/app
       - ${WORKSPACE_PATH:-./_workspace}:/workspace
+      - ${HOME}:/host-home
     environment:
       - WORKSPACE_DIR=/workspace
+      - HOST_HOME=/host-home

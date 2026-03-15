@@ -15,6 +15,42 @@ RUN apt-get update && \
     apt-get autoremove -y && \
     rm -rf /var/lib/apt/lists/*
 
+# Pre-cache common LaTeX packages (evita download na primeira compilação)
+RUN mkdir /tmp/texcache && \
+    printf '\\documentclass[12pt,a4paper]{article}\n\
+\\usepackage[utf8]{inputenc}\n\
+\\usepackage[T1]{fontenc}\n\
+\\usepackage[brazilian]{babel}\n\
+\\usepackage{amsmath,amssymb}\n\
+\\usepackage{geometry}\n\
+\\usepackage{graphicx}\n\
+\\usepackage{hyperref}\n\
+\\usepackage{xcolor}\n\
+\\usepackage{listings}\n\
+\\usepackage{booktabs}\n\
+\\usepackage{fancyhdr}\n\
+\\usepackage{natbib}\n\
+\\usepackage{tikz}\n\
+\\usepackage{float}\n\
+\\usepackage{caption}\n\
+\\usepackage{subcaption}\n\
+\\usepackage{enumitem}\n\
+\\usepackage{setspace}\n\
+\\usepackage{indentfirst}\n\
+\\usepackage{multirow}\n\
+\\usepackage{tabularx}\n\
+\\usepackage{url}\n\
+\\usepackage{mathptmx}\n\
+\\usepackage{array}\n\
+\\usepackage{colortbl}\n\
+\\begin{document}\n\
+Hello \\textbf{world} \\textit{cache} $E=mc^2$\n\
+\\begin{equation}\\int_0^1 x\\,dx\\end{equation}\n\
+\\begin{tikzpicture}\\draw (0,0) -- (1,1);\\end{tikzpicture}\n\
+\\end{document}\n' > /tmp/texcache/cache.tex && \
+    cd /tmp/texcache && tectonic -X compile cache.tex && \
+    rm -rf /tmp/texcache
+
 WORKDIR /app
 
 COPY requirements.txt .
