@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import dynamic from "next/dynamic";
 import { X, Home } from "lucide-react";
 import type { TextSelection } from "@/components/Editor";
@@ -57,7 +57,7 @@ export default function HomePage() {
   const handleAnnotate = useCallback((selection: TextSelection) => {
     setPendingSelection(selection);
     setHoveredAnnotation(null);
-    setPopupPos({ top: (window.event as MouseEvent)?.clientY || 200, left: (window.event as MouseEvent)?.clientX || 300 });
+    setPopupPos({ top: selection.screenY, left: selection.screenX });
   }, []);
 
   const handleAnnotationHover = useCallback((a: Annotation | null, pos: { top: number; left: number }) => {
@@ -186,6 +186,7 @@ export default function HomePage() {
               onAnnotationHover={handleAnnotationHover}
               annotations={ann.annotations}
               fontSize={prefs.fontSize}
+              fontFamily={prefs.fontFamily}
               syntaxColors={prefs.syntaxColors}
               annotationColor={prefs.annotationColor}
             />
@@ -283,21 +284,6 @@ export default function HomePage() {
           onDelete={ann.remove}
           onReply={ann.reply}
           onClose={() => { setHoveredAnnotation(null); setHoverPos(null); }}
-        />
-      )}
-
-      {ws.isBrowsing && ws.browseResult && browsingForSettings && (
-        <FolderBrowser
-          browseResult={ws.browseResult}
-          onNavigate={(path) => ws.startBrowse(path)}
-          onSelect={(path) => {
-            updatePref("defaultWorkspace", path);
-            ws.closeBrowse();
-            setBrowsingForSettings(false);
-            setSettingsOpen(true);
-          }}
-          onClose={() => { ws.closeBrowse(); setBrowsingForSettings(false); setSettingsOpen(true); }}
-          title="selecionar pasta padrão de projetos"
         />
       )}
 

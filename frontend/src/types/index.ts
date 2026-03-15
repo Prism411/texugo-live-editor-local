@@ -47,13 +47,7 @@ export interface Preferences {
   compileOnOpen: boolean;
   autoCompileDelay: number;
   fontSize: number;
-}
-
-export interface Settings {
-  compileMode: CompileMode;
-  autoCompileDelay: number;
-  fontSize: number;
-  compileOnOpen: boolean;
+  fontFamily: string;
   annotationColor: string;
   showAnnotationOnHover: boolean;
 }
@@ -84,14 +78,11 @@ export interface Template {
   id: string;
   name: string;
   description: string;
-  file: string;
 }
 
 export interface TexugoUser {
   id: string;
   name: string;
-  hostname: string;
-  created: string;
 }
 
 export interface GitStatus {

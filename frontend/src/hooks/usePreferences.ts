@@ -4,7 +4,8 @@ import { useState, useEffect, useCallback } from "react";
 import { fetchPreferences, updatePreferences as apiUpdatePreferences } from "@/lib/api";
 import type { Preferences, SyntaxColors, EditorTheme } from "@/types";
 
-const DEFAULTS: Preferences = {
+// fonte única de verdade para defaults (frontend)
+export const DEFAULTS: Preferences = {
   defaultWorkspace: "",
   userName: "",
   syntaxColors: {
@@ -30,9 +31,19 @@ const DEFAULTS: Preferences = {
   compileOnOpen: true,
   autoCompileDelay: 2000,
   fontSize: 14,
+  fontFamily: "JetBrains Mono",
   annotationColor: "#f9e2af",
   showAnnotationOnHover: true,
 };
+
+function applyTheme(t: EditorTheme) {
+  const root = document.documentElement;
+  root.style.setProperty("--bg-primary", t.background);
+  root.style.setProperty("--text-primary", t.foreground);
+  root.style.setProperty("--accent", t.accent);
+  root.style.setProperty("--bg-secondary", t.sidebar);
+  root.style.setProperty("--border", t.border);
+}
 
 export function usePreferences() {
   const [prefs, setPrefs] = useState<Preferences>(DEFAULTS);
@@ -64,38 +75,20 @@ export function usePreferences() {
     setPrefs((prev) => {
       const next = { ...prev, editorTheme: { ...prev.editorTheme, [token]: color } };
       apiUpdatePreferences({ editorTheme: next.editorTheme });
-      // aplicar css custom properties em tempo real
-      document.documentElement.style.setProperty(`--bg-primary`, next.editorTheme.background);
-      document.documentElement.style.setProperty(`--text-primary`, next.editorTheme.foreground);
-      document.documentElement.style.setProperty(`--accent`, next.editorTheme.accent);
-      document.documentElement.style.setProperty(`--bg-secondary`, next.editorTheme.sidebar);
-      document.documentElement.style.setProperty(`--border`, next.editorTheme.border);
+      applyTheme(next.editorTheme);
       return next;
     });
   }, []);
 
-  // aplicar tema ao carregar
-  useEffect(() => {
-    if (!loaded) return;
-    const t = prefs.editorTheme;
-    document.documentElement.style.setProperty(`--bg-primary`, t.background);
-    document.documentElement.style.setProperty(`--text-primary`, t.foreground);
-    document.documentElement.style.setProperty(`--accent`, t.accent);
-    document.documentElement.style.setProperty(`--bg-secondary`, t.sidebar);
-    document.documentElement.style.setProperty(`--border`, t.border);
-  }, [loaded, prefs.editorTheme]);
-
   const resetDefaults = useCallback(async () => {
     setPrefs(DEFAULTS);
     await apiUpdatePreferences(DEFAULTS);
-    // reaplicar tema
-    const t = DEFAULTS.editorTheme;
-    document.documentElement.style.setProperty("--bg-primary", t.background);
-    document.documentElement.style.setProperty("--text-primary", t.foreground);
-    document.documentElement.style.setProperty("--accent", t.accent);
-    document.documentElement.style.setProperty("--bg-secondary", t.sidebar);
-    document.documentElement.style.setProperty("--border", t.border);
+    applyTheme(DEFAULTS.editorTheme);
   }, []);
+
+  useEffect(() => {
+    if (loaded) applyTheme(prefs.editorTheme);
+  }, [loaded, prefs.editorTheme]);
 
   return { prefs, loaded, updatePref, updateSyntaxColor, updateThemeColor, resetDefaults };
 }

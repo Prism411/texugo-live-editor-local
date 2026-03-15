@@ -30,6 +30,7 @@ DEFAULTS = {
     "compileOnOpen": True,
     "autoCompileDelay": 2000,
     "fontSize": 14,
+    "fontFamily": "JetBrains Mono",
     "annotationColor": "#f9e2af",
     "showAnnotationOnHover": True,
 }

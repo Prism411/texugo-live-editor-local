@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { MessageSquare, Check, Trash2, Send, X } from "lucide-react";
 import type { Annotation } from "@/types";
 import type { TextSelection } from "./Editor";
+import { formatDate } from "@/lib/format";
 import styles from "./AnnotationsPanel.module.css";
 
 interface AnnotationsPanelProps {
@@ -14,16 +15,6 @@ interface AnnotationsPanelProps {
   onResolve: (id: string) => void;
   onDelete: (id: string) => void;
   onClearSelection: () => void;
-}
-
-function timeAgo(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "agora";
-  if (mins < 60) return `${mins}m`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h`;
-  return `${Math.floor(hours / 24)}d`;
 }
 
 export default function AnnotationsPanel({
@@ -100,7 +91,7 @@ export default function AnnotationsPanel({
           <div key={a.id} className={styles.annotation}>
             <div className={styles.annotationHeader}>
               <span className={styles.author}>{a.author.name}</span>
-              <span className={styles.time}>{timeAgo(a.created)}</span>
+              <span className={styles.time}>{formatDate(a.created)}</span>
             </div>
             {a.line && (
               <span className={styles.line}>
@@ -127,7 +118,7 @@ export default function AnnotationsPanel({
               <div key={a.id} className={`${styles.annotation} ${styles.resolved}`}>
                 <div className={styles.annotationHeader}>
                   <span className={styles.author}>{a.author.name}</span>
-                  <span className={styles.time}>{timeAgo(a.created)}</span>
+                  <span className={styles.time}>{formatDate(a.created)}</span>
                 </div>
                 <p className={styles.text}>{a.text}</p>
                 <div className={styles.actions}>

@@ -8,7 +8,7 @@ import {
   compileFile,
   getPdfUrl,
 } from "@/lib/api";
-import type { FileNode, EditorStatus, Settings } from "@/types";
+import type { FileNode, EditorStatus, Preferences } from "@/types";
 
 export interface EditorState {
   tree: FileNode[];
@@ -32,7 +32,7 @@ export interface EditorActions {
   toggleLog: () => void;
 }
 
-export function useEditor(settings: Settings): EditorState & EditorActions {
+export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompileDelay" | "fontSize" | "compileOnOpen">): EditorState & EditorActions {
   const [tree, setTree] = useState<FileNode[]>([]);
   const [activeFile, setActiveFile] = useState<string | null>(null);
   const [content, setContent] = useState("");

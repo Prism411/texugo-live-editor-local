@@ -5,6 +5,7 @@ import { Folder, FolderOpen, Trash2, Clock, FileText, Settings } from "lucide-re
 import TexugoIcon from "./TexugoIcon";
 import { fetchTemplates, browseDirectories } from "@/lib/api";
 import type { RecentProject, Template, DirectoryEntry } from "@/types";
+import { formatDate } from "@/lib/format";
 import styles from "./ProjectList.module.css";
 
 interface ProjectListProps {
@@ -15,17 +16,6 @@ interface ProjectListProps {
   onUseTemplate?: (templateId: string) => void;
   onOpenSettings?: () => void;
   defaultWorkspace?: string;
-}
-
-function formatDate(iso: string): string {
-  const date = new Date(iso);
-  return date.toLocaleDateString("pt-BR", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 }
 
 export default function ProjectList({

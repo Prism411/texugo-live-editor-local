@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, Trash2, Send, X, MessageSquare } from "lucide-react";
 import type { Annotation } from "@/types";
+import { formatDate } from "@/lib/format";
 import styles from "./AnnotationPopup.module.css";
 
 interface AnnotationPopupProps {
@@ -17,13 +18,6 @@ interface AnnotationPopupProps {
   onCreate?: (comment: string) => void;
   onReply?: (parentId: string, comment: string) => void;
   onClose: () => void;
-}
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleString("pt-BR", {
-    day: "2-digit", month: "2-digit", year: "numeric",
-    hour: "2-digit", minute: "2-digit",
-  });
 }
 
 export default function AnnotationPopup({

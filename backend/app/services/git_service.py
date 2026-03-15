@@ -116,8 +116,8 @@ async def get_branches() -> dict:
     for line in result["stdout"].splitlines():
         name = line.strip()
         if name.startswith("* "):
-            current = name[2:]
-            name = current
+            name = name[2:]
+            current = name
         branches.append(name)
     return {"branches": branches, "current": current}
 

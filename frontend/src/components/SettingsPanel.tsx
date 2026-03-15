@@ -162,7 +162,7 @@ export default function SettingsPanel({
           <div className={styles.section}>
             <h3 className={styles.sectionTitle}>editor</h3>
             <div className={styles.field}>
-              <label className={styles.label}>fonte: {prefs.fontSize}px</label>
+              <label className={styles.label}>tamanho: {prefs.fontSize}px</label>
               <input
                 type="range"
                 min={10}
@@ -172,6 +172,24 @@ export default function SettingsPanel({
                 onChange={(e) => onUpdatePref("fontSize", Number(e.target.value))}
                 className={styles.range}
               />
+            </div>
+            <div className={styles.field}>
+              <label className={styles.label}>fonte</label>
+              <select
+                value={prefs.fontFamily}
+                onChange={(e) => onUpdatePref("fontFamily", e.target.value)}
+                className={styles.textInput}
+              >
+                <option value="JetBrains Mono">JetBrains Mono</option>
+                <option value="Fira Code">Fira Code</option>
+                <option value="Cascadia Code">Cascadia Code</option>
+                <option value="Source Code Pro">Source Code Pro</option>
+                <option value="IBM Plex Mono">IBM Plex Mono</option>
+                <option value="Inconsolata">Inconsolata</option>
+                <option value="Ubuntu Mono">Ubuntu Mono</option>
+                <option value="Courier New">Courier New</option>
+                <option value="monospace">monospace (sistema)</option>
+              </select>
             </div>
           </div>
 

@@ -10,6 +10,7 @@ import { autocompletion, closeBrackets } from "@codemirror/autocomplete";
 import { latex } from "codemirror-lang-latex";
 import { oneDarkTheme } from "@codemirror/theme-one-dark";
 import { createLatexHighlight } from "@/lib/latex-highlight";
+import { DEFAULTS } from "@/hooks/usePreferences";
 import type { SyntaxColors, Annotation } from "@/types";
 import styles from "./Editor.module.css";
 
@@ -19,6 +20,8 @@ export interface TextSelection {
   text: string;
   lineFrom: number;
   lineTo: number;
+  screenX: number;
+  screenY: number;
 }
 
 interface EditorProps {
@@ -29,6 +32,7 @@ interface EditorProps {
   onAnnotationHover?: (annotation: Annotation | null, pos: { top: number; left: number }) => void;
   annotations?: Annotation[];
   fontSize?: number;
+  fontFamily?: string;
   syntaxColors?: SyntaxColors;
   annotationColor?: string;
 }
@@ -47,16 +51,10 @@ function annotationTheme(color: string) {
   });
 }
 
-function fontSizeTheme(size: number) {
-  return EditorView.theme({ ".cm-scroller": { fontSize: `${size}px` } });
+function editorFontTheme(size: number, family: string) {
+  return EditorView.theme({ ".cm-scroller": { fontSize: `${size}px`, fontFamily: `"${family}", monospace` } });
 }
 
-const DEFAULT_COLORS: SyntaxColors = {
-  command: "#cba6f7", bold: "#fab387", italic: "#f5c2e7",
-  heading: "#f38ba8", comment: "#6c7086", math: "#94e2d5",
-  bracket: "#9399b2", environment: "#f9e2af", string: "#a6e3a1",
-  number: "#fab387",
-};
 
 function buildAnnotationDecorations(doc: string, annotations: Annotation[]): DecorationSet {
   const builder = new RangeSetBuilder<Decoration>();
@@ -108,7 +106,7 @@ function buildAnnotationDecorations(doc: string, annotations: Annotation[]): Dec
   return builder.finish();
 }
 
-export default function Editor({ content, onChange, onSave, onAnnotate, onAnnotationHover, annotations = [], fontSize = 14, syntaxColors, annotationColor = "#f9e2af" }: EditorProps) {
+export default function Editor({ content, onChange, onSave, onAnnotate, onAnnotationHover, annotations = [], fontSize = DEFAULTS.fontSize, fontFamily = DEFAULTS.fontFamily, syntaxColors, annotationColor = DEFAULTS.annotationColor }: EditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
@@ -123,7 +121,7 @@ export default function Editor({ content, onChange, onSave, onAnnotate, onAnnota
   onAnnotationHoverRef.current = onAnnotationHover;
   annotationsRef.current = annotations;
 
-  const colors = syntaxColors || DEFAULT_COLORS;
+  const colors = syntaxColors || DEFAULTS.syntaxColors;
 
   const saveKeymap = useCallback(() => {
     return keymap.of([
@@ -151,7 +149,7 @@ export default function Editor({ content, onChange, onSave, onAnnotate, onAnnota
         oneDarkTheme,
         highlightCompartment.of(createLatexHighlight(colors)),
         syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
-        fontSizeCompartment.of(fontSizeTheme(fontSize)),
+        fontSizeCompartment.of(editorFontTheme(fontSize, fontFamily)),
         annotationHighlightsCompartment.of([]),
         annotationThemeCompartment.of(annotationTheme(annotationColor)),
         keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
@@ -184,11 +182,14 @@ export default function Editor({ content, onChange, onSave, onAnnotate, onAnnota
       if (!view) return null;
       const { from, to } = view.state.selection.main;
       if (from === to) return null;
+      const coords = view.coordsAtPos(to);
       return {
         from, to,
         text: view.state.sliceDoc(from, to),
         lineFrom: view.state.doc.lineAt(from).number,
         lineTo: view.state.doc.lineAt(to).number,
+        screenX: coords?.left || 200,
+        screenY: coords?.top || 200,
       };
     };
 
@@ -280,8 +281,8 @@ export default function Editor({ content, onChange, onSave, onAnnotate, onAnnota
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
-    view.dispatch({ effects: fontSizeCompartment.reconfigure(fontSizeTheme(fontSize)) });
-  }, [fontSize]);
+    view.dispatch({ effects: fontSizeCompartment.reconfigure(editorFontTheme(fontSize, fontFamily)) });
+  }, [fontSize, fontFamily]);
 
   // atualizar cor de anotações
   useEffect(() => {
