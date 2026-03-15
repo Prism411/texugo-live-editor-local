@@ -1,13 +1,9 @@
-import os
-from pathlib import Path
-
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from app.services.compiler import compile_latex
-
-WORKSPACE_DIR = Path(os.getenv("WORKSPACE_DIR", "/workspace"))
+from app.services.path_utils import resolve_workspace_path, ensure_suffix
 
 router = APIRouter()
 
@@ -18,7 +14,7 @@ class CompileRequest(BaseModel):
 
 @router.post("/")
 async def compile_file(body: CompileRequest):
-    """Compile a .tex file and return the compilation result."""
+    """Compila um arquivo .tex e retorna o resultado."""
     result = await compile_latex(body.file_path)
     if not result["success"]:
         raise HTTPException(status_code=400, detail=result)
@@ -27,13 +23,14 @@ async def compile_file(body: CompileRequest):
 
 @router.get("/pdf/{file_path:path}")
 async def get_pdf(file_path: str):
-    """Serve a compiled PDF file."""
-    pdf_path = (WORKSPACE_DIR / file_path).resolve()
+    """Serve um pdf compilado."""
+    try:
+        pdf_path = resolve_workspace_path(file_path)
+        ensure_suffix(pdf_path, ".pdf")
+    except ValueError as e:
+        raise HTTPException(status_code=403, detail=str(e))
 
-    if not str(pdf_path).startswith(str(WORKSPACE_DIR)):
-        raise HTTPException(status_code=403, detail="Path traversal not allowed")
-
-    if not pdf_path.exists() or pdf_path.suffix != ".pdf":
+    if not pdf_path.exists():
         raise HTTPException(status_code=404, detail="PDF not found")
 
     return FileResponse(
