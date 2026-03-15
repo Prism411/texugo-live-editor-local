@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback } from "react";
 import dynamic from "next/dynamic";
 import { X, Home, ScrollText } from "lucide-react";
 import PanelHeader from "@/components/PanelHeader";

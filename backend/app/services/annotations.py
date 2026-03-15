@@ -1,47 +1,35 @@
-import json
 import hashlib
 import platform
 import getpass
 import uuid
-from pathlib import Path
 from datetime import datetime, timezone
 
 from app import config
+from app.services.json_store import load_json, save_json
 
 
-def _annotations_dir() -> Path:
-    return config.WORKSPACE_DIR / ".texugo"
+def _annotations_file():
+    return config.WORKSPACE_DIR / ".texugo" / "annotations.json"
 
 
-def _annotations_file() -> Path:
-    return _annotations_dir() / "annotations.json"
-
-
-def _users_file() -> Path:
-    return _annotations_dir() / "users.json"
+def _users_file():
+    return config.WORKSPACE_DIR / ".texugo" / "users.json"
 
 
 def _machine_hash() -> str:
-    """Gera um hash único baseado no hostname + mac address."""
-    raw = f"{platform.node()}-{uuid.getnode()}"
-    return hashlib.sha256(raw.encode()).hexdigest()[:12]
-
-
-def _ensure_dir() -> None:
-    _annotations_dir().mkdir(parents=True, exist_ok=True)
+    return hashlib.sha256(f"{platform.node()}-{uuid.getnode()}".encode()).hexdigest()[:12]
 
 
 # --- users ---
 
 def get_or_create_user(display_name: str | None = None) -> dict:
-    """Identifica o usuário atual pelo hash da máquina."""
     machine_id = _machine_hash()
-    users = _load_users()
+    users = load_json(_users_file(), default=dict)
 
     if machine_id in users:
         if display_name and users[machine_id]["name"] != display_name:
             users[machine_id]["name"] = display_name
-            _save_users(users)
+            save_json(_users_file(), users)
         return users[machine_id]
 
     user = {
@@ -51,80 +39,55 @@ def get_or_create_user(display_name: str | None = None) -> dict:
         "created": datetime.now(timezone.utc).isoformat(),
     }
     users[machine_id] = user
-    _save_users(users)
+    save_json(_users_file(), users)
     return user
 
 
-def _load_users() -> dict:
-    f = _users_file()
-    if not f.exists():
-        return {}
-    try:
-        return json.loads(f.read_text())
-    except (json.JSONDecodeError, OSError):
-        return {}
-
-
-def _save_users(users: dict) -> None:
-    _ensure_dir()
-    _users_file().write_text(json.dumps(users, indent=2))
-
-
 def list_users() -> list[dict]:
-    return list(_load_users().values())
+    return list(load_json(_users_file(), default=dict).values())
 
 
-# --- annotations ---
-
-def _load_annotations() -> list[dict]:
-    f = _annotations_file()
-    if not f.exists():
-        return []
-    try:
-        return json.loads(f.read_text())
-    except (json.JSONDecodeError, OSError):
-        return []
-
-
-def _save_annotations(annotations: list[dict]) -> None:
-    _ensure_dir()
-    _annotations_file().write_text(json.dumps(annotations, indent=2))
-
-
-def get_annotations(file_path: str | None = None) -> list[dict]:
-    annotations = _load_annotations()
-    if file_path:
-        annotations = [a for a in annotations if a.get("file") == file_path]
-    return [_enrich_annotation(a) for a in annotations]
-
+# --- author resolution (single source of truth: preferences.userName) ---
 
 def _resolve_author_name(user_id: str) -> str:
-    """Fonte única de verdade para o nome: preferences > users > fallback."""
     from app.services.preferences import load_preferences
     prefs = load_preferences()
     if prefs.get("userName"):
         return prefs["userName"]
-    users = _load_users()
-    user = users.get(user_id)
-    if user:
-        return user["name"]
-    return "desconhecido"
+    users = load_json(_users_file(), default=dict)
+    return users.get(user_id, {}).get("name", "desconhecido")
 
 
-def _enrich_annotation(ann: dict) -> dict:
-    """Resolve o nome do autor em runtime a partir da fonte única."""
+def _enrich(ann: dict) -> dict:
     author_id = ann.get("author_id") or ann.get("author", {}).get("id", "")
     ann["author"] = {"id": author_id, "name": _resolve_author_name(author_id)}
     return ann
 
 
+# --- annotations ---
+
+def get_annotations(file_path: str | None = None) -> list[dict]:
+    annotations = load_json(_annotations_file(), default=list)
+    if file_path:
+        annotations = [a for a in annotations if a.get("file") == file_path]
+    return [_enrich(a) for a in annotations]
+
+
+def _save_annotations(annotations: list[dict]) -> None:
+    save_json(_annotations_file(), annotations)
+
+
+def _create_id(*parts) -> str:
+    raw = "".join(str(p) for p in parts) + datetime.now().isoformat()
+    return hashlib.sha256(raw.encode()).hexdigest()[:10]
+
+
 def add_annotation(file_path: str, line: int | None, text: str, user_id: str,
                    line_end: int | None = None, char_from: int | None = None,
                    char_to: int | None = None, selected_text: str | None = None) -> dict:
-    annotations = _load_annotations()
-
+    annotations = load_json(_annotations_file(), default=list)
     annotation = {
-        "id": hashlib.sha256(f"{file_path}{line}{text}{datetime.now().isoformat()}".encode()).hexdigest()[:10],
+        "id": _create_id(file_path, line, text),
         "file": file_path,
         "line": line,
         "line_end": line_end,
@@ -139,18 +102,17 @@ def add_annotation(file_path: str, line: int | None, text: str, user_id: str,
     }
     annotations.append(annotation)
     _save_annotations(annotations)
-    return _enrich_annotation(annotation)
+    return _enrich(annotation)
 
 
 def add_reply(parent_id: str, text: str, user_id: str) -> dict | None:
-    annotations = _load_annotations()
-
+    annotations = load_json(_annotations_file(), default=list)
     parent = next((a for a in annotations if a["id"] == parent_id), None)
     if not parent:
         return None
 
     reply = {
-        "id": hashlib.sha256(f"{parent_id}{text}{datetime.now().isoformat()}".encode()).hexdigest()[:10],
+        "id": _create_id(parent_id, text),
         "file": parent["file"],
         "line": parent.get("line"),
         "line_end": parent.get("line_end"),
@@ -165,11 +127,11 @@ def add_reply(parent_id: str, text: str, user_id: str) -> dict | None:
     }
     annotations.append(reply)
     _save_annotations(annotations)
-    return _enrich_annotation(reply)
+    return _enrich(reply)
 
 
 def resolve_annotation(annotation_id: str) -> bool:
-    annotations = _load_annotations()
+    annotations = load_json(_annotations_file(), default=list)
     for a in annotations:
         if a["id"] == annotation_id:
             a["resolved"] = True
@@ -179,9 +141,9 @@ def resolve_annotation(annotation_id: str) -> bool:
 
 
 def delete_annotation(annotation_id: str) -> bool:
-    annotations = _load_annotations()
-    new = [a for a in annotations if a["id"] != annotation_id]
-    if len(new) == len(annotations):
+    annotations = load_json(_annotations_file(), default=list)
+    filtered = [a for a in annotations if a["id"] != annotation_id]
+    if len(filtered) == len(annotations):
         return False
-    _save_annotations(new)
+    _save_annotations(filtered)
     return True

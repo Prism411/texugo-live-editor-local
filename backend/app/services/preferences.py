@@ -1,8 +1,8 @@
-import json
 from pathlib import Path
 
-PREFS_DIR = Path.home() / ".texugo"
-PREFS_FILE = PREFS_DIR / "preferences.json"
+from app.services.json_store import load_json, save_json
+
+PREFS_FILE = Path.home() / ".texugo" / "preferences.json"
 
 DEFAULTS = {
     "defaultWorkspace": "",
@@ -36,37 +36,24 @@ DEFAULTS = {
 }
 
 
-def _ensure_dir() -> None:
-    PREFS_DIR.mkdir(parents=True, exist_ok=True)
+def _deep_merge(base: dict, override: dict) -> dict:
+    """Merge profundo — override sobrescreve base, preservando subkeys."""
+    result = {**base}
+    for key, value in override.items():
+        if key in result and isinstance(result[key], dict) and isinstance(value, dict):
+            result[key] = {**result[key], **value}
+        else:
+            result[key] = value
+    return result
 
 
 def load_preferences() -> dict:
-    if not PREFS_FILE.exists():
-        return {**DEFAULTS}
-    try:
-        stored = json.loads(PREFS_FILE.read_text())
-        # merge com defaults para garantir campos novos
-        merged = {**DEFAULTS}
-        for key in DEFAULTS:
-            if key in stored:
-                if isinstance(DEFAULTS[key], dict) and isinstance(stored[key], dict):
-                    merged[key] = {**DEFAULTS[key], **stored[key]}
-                else:
-                    merged[key] = stored[key]
-        return merged
-    except (json.JSONDecodeError, OSError):
-        return {**DEFAULTS}
+    stored = load_json(PREFS_FILE, default=dict)
+    return _deep_merge(DEFAULTS, stored)
 
 
 def save_preferences(prefs: dict) -> dict:
-    _ensure_dir()
-    # merge com defaults para não perder campos
     current = load_preferences()
-    for key, value in prefs.items():
-        if key in current:
-            if isinstance(current[key], dict) and isinstance(value, dict):
-                current[key] = {**current[key], **value}
-            else:
-                current[key] = value
-    PREFS_FILE.write_text(json.dumps(current, indent=2))
-    return current
+    merged = _deep_merge(current, prefs)
+    save_json(PREFS_FILE, merged)
+    return merged

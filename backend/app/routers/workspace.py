@@ -1,9 +1,9 @@
+import os
+import shutil
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-
-import os
 
 from app import config
 from app.services import recent_projects
@@ -13,8 +13,6 @@ router = APIRouter()
 HOST_HOME = Path(os.getenv("HOST_HOME", "/host-home"))
 DEFAULT_BROWSE = HOST_HOME if HOST_HOME.exists() else Path.home()
 
-
-import shutil
 
 class WorkspaceRequest(BaseModel):
     path: str

@@ -51,11 +51,7 @@ async def add(body: CommitRequest | None = None):
 @router.post("/commit")
 async def commit(body: CommitRequest):
     """Cria um commit com a mensagem informada."""
-    # add antes de commit
-    if body.files:
-        await git_service.add_files(body.files)
-    else:
-        await git_service.add_files([])
+    await git_service.add_files(body.files or [])
     return await git_service.commit(body.message)
 
 
