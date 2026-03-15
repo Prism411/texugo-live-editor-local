@@ -59,10 +59,10 @@ export default function HomePage() {
 
   const handleOpenProject = async (path: string) => {
     await ws.openProject(path);
-    editor.loadTree();
+    await editor.loadTree();
     ann.loadAnnotations();
-    if (ws.pendingTemplateId) {
-      setTimeout(() => editor.handleFileSelect("main.tex"), 300);
+    if (ws.createdFromTemplate) {
+      setTimeout(() => editor.handleFileSelect("main.tex"), 200);
     }
   };
 
@@ -82,7 +82,7 @@ export default function HomePage() {
             onNavigate={(path) => ws.startBrowse(path)}
             onSelect={handleOpenProject}
             onClose={ws.closeBrowse}
-            title={ws.pendingTemplateId ? "selecionar pasta para o novo projeto" : undefined}
+            title={ws.isBrowsing ? "selecionar pasta" : undefined}
           />
         )}
       </div>

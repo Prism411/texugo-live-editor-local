@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   setWorkspace as apiSetWorkspace,
   browseDirectories,
@@ -19,20 +19,17 @@ export function useWorkspace() {
   const [recentProjects, setRecentProjects] = useState<RecentProject[]>([]);
   const [browseResult, setBrowseResult] = useState<BrowseResult | null>(null);
   const [isBrowsing, setIsBrowsing] = useState(false);
-  const [pendingTemplateId, setPendingTemplateId] = useState<string | null>(null);
+  const pendingTemplateRef = useRef<string | null>(null);
+  const [createdFromTemplate, setCreatedFromTemplate] = useState(false);
 
   const loadRecent = useCallback(async () => {
     try {
       const projects = await fetchRecentProjects();
       setRecentProjects(projects);
-    } catch {
-      /* silently fail */
-    }
+    } catch { /* silently fail */ }
   }, []);
 
-  useEffect(() => {
-    loadRecent();
-  }, [loadRecent]);
+  useEffect(() => { loadRecent(); }, [loadRecent]);
 
   const openProject = useCallback(async (path: string) => {
     const info = await apiSetWorkspace(path);
@@ -41,24 +38,28 @@ export function useWorkspace() {
     setIsBrowsing(false);
     setBrowseResult(null);
 
-    // se tinha template pendente, criar main.tex
-    if (pendingTemplateId) {
+    const templateId = pendingTemplateRef.current;
+    if (templateId) {
       try {
-        const tpl = await fetchTemplate(pendingTemplateId);
+        const tpl = await fetchTemplate(templateId);
         await saveFile("main.tex", tpl.content);
-      } catch {
-        /* silently fail */
+        setCreatedFromTemplate(true);
+      } catch (e) {
+        console.error("erro ao criar template:", e);
       }
-      setPendingTemplateId(null);
+      pendingTemplateRef.current = null;
+    } else {
+      setCreatedFromTemplate(false);
     }
 
     loadRecent();
-  }, [loadRecent, pendingTemplateId]);
+  }, [loadRecent]);
 
   const goHome = useCallback(() => {
     setView("home");
     setWorkspaceState(null);
-    setPendingTemplateId(null);
+    pendingTemplateRef.current = null;
+    setCreatedFromTemplate(false);
     loadRecent();
   }, [loadRecent]);
 
@@ -67,20 +68,18 @@ export function useWorkspace() {
     try {
       const result = await browseDirectories(path);
       setBrowseResult(result);
-    } catch {
-      /* silently fail */
-    }
+    } catch { /* silently fail */ }
   }, []);
 
   const startBrowseForTemplate = useCallback(async (templateId: string) => {
-    setPendingTemplateId(templateId);
+    pendingTemplateRef.current = templateId;
     startBrowse();
   }, [startBrowse]);
 
   const closeBrowse = useCallback(() => {
     setIsBrowsing(false);
     setBrowseResult(null);
-    setPendingTemplateId(null);
+    pendingTemplateRef.current = null;
   }, []);
 
   const removeRecent = useCallback(async (path: string) => {
@@ -94,7 +93,7 @@ export function useWorkspace() {
     recentProjects,
     browseResult,
     isBrowsing,
-    pendingTemplateId,
+    createdFromTemplate,
     openProject,
     goHome,
     startBrowse,
