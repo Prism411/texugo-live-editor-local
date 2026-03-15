@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import CORS_ORIGINS
-from app.routers import files, compile
+from app.routers import files, compile, workspace
 
 app = FastAPI(title="Texugo Live Editor API")
 
@@ -16,6 +16,7 @@ app.add_middleware(
 
 app.include_router(files.router, prefix="/api/files", tags=["files"])
 app.include_router(compile.router, prefix="/api/compile", tags=["compile"])
+app.include_router(workspace.router, prefix="/api/workspace", tags=["workspace"])
 
 
 @app.get("/api/health")
