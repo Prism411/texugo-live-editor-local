@@ -36,15 +36,15 @@ O usuário seleciona uma pasta local, edita arquivos `.tex`, compila e visualiza
 ## Funcionalidades (MVP)
 
 - [x] Planejamento inicial
-- [ ] Selecionar pasta local (volume mount via Docker)
-- [ ] File explorer com árvore de arquivos
-- [ ] Editor LaTeX com syntax highlighting, autocomplete, snippets
-- [ ] Compilação LaTeX → PDF via Tectonic
-- [ ] Preview do PDF lado a lado com o editor
-- [ ] Download/salvar PDF
+- [x] Selecionar pasta local (volume mount via Docker)
+- [x] File explorer com árvore de arquivos
+- [x] Editor LaTeX com syntax highlighting, autocomplete, snippets
+- [x] Compilação LaTeX → PDF via Tectonic
+- [x] Preview do PDF lado a lado com o editor
+- [x] Download/salvar PDF
 - [ ] Hot reload no editor (salvar = recompilar)
-- [ ] Dockerfiles de dev (hot reload) e prod (otimizado)
-- [ ] Docker Compose de dev e prod
+- [x] Dockerfiles de dev (hot reload) e prod (otimizado)
+- [x] Docker Compose de dev e prod
 
 ## Estrutura do Monorepo
 
