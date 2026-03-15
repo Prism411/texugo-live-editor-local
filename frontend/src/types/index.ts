@@ -14,3 +14,25 @@ export interface CompileResult {
 }
 
 export type EditorStatus = "idle" | "saved" | "compiled" | "error";
+
+export interface WorkspaceInfo {
+  path: string;
+  name: string;
+}
+
+export interface DirectoryEntry {
+  name: string;
+  path: string;
+}
+
+export interface BrowseResult {
+  current: string;
+  parent: string | null;
+  directories: DirectoryEntry[];
+}
+
+export interface RecentProject {
+  path: string;
+  name: string;
+  last_opened: string;
+}

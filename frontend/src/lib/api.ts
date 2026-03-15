@@ -1,5 +1,5 @@
 import { API_URL } from "./config";
-import type { FileNode, CompileResult } from "@/types";
+import type { FileNode, CompileResult, WorkspaceInfo, BrowseResult, RecentProject } from "@/types";
 
 export async function fetchFileTree(): Promise<FileNode[]> {
   const res = await fetch(`${API_URL}/api/files/tree`);
@@ -41,4 +41,44 @@ export async function compileFile(
 
 export function getPdfUrl(pdfPath: string): string {
   return `${API_URL}/api/compile/pdf/${pdfPath}`;
+}
+
+export async function fetchWorkspace(): Promise<WorkspaceInfo> {
+  const res = await fetch(`${API_URL}/api/workspace`);
+  if (!res.ok) throw new Error("Failed to fetch workspace");
+  return res.json();
+}
+
+export async function setWorkspace(path: string): Promise<WorkspaceInfo> {
+  const res = await fetch(`${API_URL}/api/workspace`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ path }),
+  });
+  if (!res.ok) throw new Error("Failed to set workspace");
+  return res.json();
+}
+
+export async function browseDirectories(path?: string): Promise<BrowseResult> {
+  const url = path
+    ? `${API_URL}/api/workspace/browse?path=${encodeURIComponent(path)}`
+    : `${API_URL}/api/workspace/browse`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("Failed to browse directories");
+  return res.json();
+}
+
+export async function fetchRecentProjects(): Promise<RecentProject[]> {
+  const res = await fetch(`${API_URL}/api/workspace/recent`);
+  if (!res.ok) throw new Error("Failed to fetch recent projects");
+  return res.json();
+}
+
+export async function removeRecentProject(path: string): Promise<void> {
+  const res = await fetch(`${API_URL}/api/workspace/recent`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ path }),
+  });
+  if (!res.ok) throw new Error("Failed to remove recent project");
 }
