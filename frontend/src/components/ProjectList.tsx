@@ -18,6 +18,12 @@ interface ProjectListProps {
   defaultWorkspace?: string;
 }
 
+function truncatePath(path: string, parts = 3): string {
+  const segments = path.split("/").filter(Boolean);
+  if (segments.length <= parts) return path;
+  return ".../" + segments.slice(-parts).join("/");
+}
+
 export default function ProjectList({
   recentProjects,
   onOpenProject,
@@ -95,7 +101,7 @@ export default function ProjectList({
                       <Folder size={20} />
                       <div className={styles.projectInfo}>
                         <span className={styles.projectName}>{p.name}</span>
-                        <span className={styles.projectPath}>{p.path}</span>
+                        <span className={styles.projectPath} title={p.path}>{truncatePath(p.path)}</span>
                       </div>
                     </button>
                   </div>
@@ -116,7 +122,7 @@ export default function ProjectList({
                       <Folder size={20} />
                       <div className={styles.projectInfo}>
                         <span className={styles.projectName}>{project.name}</span>
-                        <span className={styles.projectPath}>{project.path}</span>
+                        <span className={styles.projectPath} title={project.path}>{truncatePath(project.path)}</span>
                         <span className={styles.projectDate}>{formatDate(project.last_opened)}</span>
                       </div>
                     </button>
