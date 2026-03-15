@@ -18,6 +18,7 @@ interface ToolbarProps {
   onToggleGit: () => void;
   onToggleAnnotations: () => void;
   onToggleConsole: () => void;
+  onFloatPanel?: (id: string) => void;
   gitVisible: boolean;
   annotationsVisible: boolean;
   consoleVisible: boolean;
@@ -36,6 +37,7 @@ export default function Toolbar({
   onToggleGit,
   onToggleAnnotations,
   onToggleConsole,
+  onFloatPanel,
   gitVisible,
   annotationsVisible,
   consoleVisible,
@@ -82,7 +84,8 @@ export default function Toolbar({
       <button
         className={`${styles.toggleBtn} ${gitVisible ? styles.toggleActive : ""}`}
         onClick={onToggleGit}
-        title="git"
+        onDoubleClick={() => onFloatPanel?.("git")}
+        title="git (duplo-clique: desacoplar)"
       >
         <GitBranch size={14} />
       </button>
@@ -90,7 +93,8 @@ export default function Toolbar({
       <button
         className={`${styles.toggleBtn} ${annotationsVisible ? styles.toggleActive : ""}`}
         onClick={onToggleAnnotations}
-        title="anotações"
+        onDoubleClick={() => onFloatPanel?.("annotations")}
+        title="anotações (duplo-clique: desacoplar)"
       >
         <MessageSquare size={14} />
       </button>
@@ -98,7 +102,8 @@ export default function Toolbar({
       <button
         className={`${styles.toggleBtn} ${consoleVisible ? styles.toggleActive : ""}`}
         onClick={onToggleConsole}
-        title="console"
+        onDoubleClick={() => onFloatPanel?.("console")}
+        title="console (duplo-clique: desacoplar)"
       >
         <Terminal size={14} />
       </button>

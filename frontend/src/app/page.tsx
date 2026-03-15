@@ -13,11 +13,13 @@ import FolderBrowser from "@/components/FolderBrowser";
 import SettingsPanel from "@/components/SettingsPanel";
 import AnnotationsPanel from "@/components/AnnotationsPanel";
 import GitPanel from "@/components/GitPanel";
+import FloatingWindow from "@/components/FloatingWindow";
 import { useEditor } from "@/hooks/useEditor";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { usePreferences } from "@/hooks/usePreferences";
 import { useAnnotations } from "@/hooks/useAnnotations";
 import { useFileSync } from "@/hooks/useFileSync";
+import { useFloatingPanels } from "@/hooks/useFloatingPanels";
 import type { EditorStatus, Annotation } from "@/types";
 import styles from "./page.module.css";
 
@@ -47,6 +49,7 @@ export default function HomePage() {
     compileOnOpen: prefs.compileOnOpen,
   });
   const ann = useAnnotations(prefs.userName);
+  const fp = useFloatingPanels();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [gitVisible, setGitVisible] = useState(false);
   const [browsingForSettings, setBrowsingForSettings] = useState(false);
@@ -164,6 +167,7 @@ export default function HomePage() {
         onToggleGit={() => setGitVisible((v) => !v)}
         onToggleAnnotations={ann.toggle}
         onToggleConsole={editor.toggleLog}
+        onFloatPanel={(id) => fp.toggleMode(id as "git" | "annotations" | "console" | "pdf")}
         gitVisible={gitVisible}
         annotationsVisible={ann.visible}
         consoleVisible={editor.logVisible}
@@ -211,15 +215,17 @@ export default function HomePage() {
           )}
         </div>
 
-        <div className={styles.pdfPanel}>
-          <PdfViewer pdfUrl={editor.pdfUrl} isCompiling={editor.isCompiling} />
-        </div>
+        {fp.panels.pdf.mode === "docked" && (
+          <div className={styles.pdfPanel}>
+            <PdfViewer pdfUrl={editor.pdfUrl} isCompiling={editor.isCompiling} />
+          </div>
+        )}
 
-        {gitVisible && (
+        {gitVisible && fp.panels.git.mode === "docked" && (
           <GitPanel onLog={editor.updateLog} />
         )}
 
-        {ann.visible && (
+        {ann.visible && fp.panels.annotations.mode === "docked" && (
           <AnnotationsPanel
             annotations={ann.annotations}
             currentFile={editor.activeFile}
@@ -299,6 +305,36 @@ export default function HomePage() {
           onReply={ann.reply}
           onClose={() => { setHoveredAnnotation(null); setHoverPos(null); }}
         />
+      )}
+
+      {/* floating panels */}
+      {fp.panels.pdf.mode === "floating" && (
+        <FloatingWindow {...fp.getProps("pdf")} title="pdf" onClose={() => fp.toggleMode("pdf")}>
+          <PdfViewer pdfUrl={editor.pdfUrl} isCompiling={editor.isCompiling} />
+        </FloatingWindow>
+      )}
+      {gitVisible && fp.panels.git.mode === "floating" && (
+        <FloatingWindow {...fp.getProps("git")} title="git" onClose={() => setGitVisible(false)}>
+          <GitPanel onLog={editor.updateLog} />
+        </FloatingWindow>
+      )}
+      {ann.visible && fp.panels.annotations.mode === "floating" && (
+        <FloatingWindow {...fp.getProps("annotations")} title="anotações" onClose={ann.toggle}>
+          <AnnotationsPanel
+            annotations={ann.annotations} currentFile={editor.activeFile}
+            pendingSelection={pendingSelection}
+            onAdd={(comment, selection) => {
+              if (editor.activeFile && selection) {
+                ann.addAnnotation(editor.activeFile, comment, {
+                  line: selection.lineFrom, lineEnd: selection.lineTo,
+                  charFrom: selection.from, charTo: selection.to, selectedText: selection.text,
+                });
+              }
+            }}
+            onResolve={ann.resolve} onDelete={ann.remove}
+            onClearSelection={() => setPendingSelection(null)}
+          />
+        </FloatingWindow>
       )}
 
       {settingsOpen && (
