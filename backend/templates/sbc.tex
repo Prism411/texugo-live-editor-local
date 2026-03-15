@@ -1,46 +1,33 @@
 \documentclass[12pt]{article}
 
+\usepackage{sbc-template}
+\usepackage{graphicx,url}
 \usepackage[utf8]{inputenc}
-\usepackage[T1]{fontenc}
 \usepackage[brazil]{babel}
-\usepackage{graphicx}
-\usepackage{url}
-\usepackage{geometry}
-\usepackage{setspace}
-\usepackage{indentfirst}
 
-\geometry{
-  a4paper,
-  top=3.5cm,
-  bottom=2.5cm,
-  left=3cm,
-  right=3cm
-}
-
-\setstretch{1.5}
+\sloppy
 
 \title{Título do Artigo para SBC}
 
-\author{Autor A.$^{1}$, Autor B.$^{2}$}
+\author{Autor A.\inst{1}, Autor B.\inst{2}}
 
-\date{}
+\address{Departamento de Computação -- Universidade X
+  \nextinstitute
+  Departamento de Sistemas -- Universidade Y
+  \email{\{autora,autorb\}@universidade.br}
+}
 
 \begin{document}
 
 \maketitle
 
-\begin{center}
-\small
-$^{1}$Departamento de Computação -- Universidade X\\
-$^{2}$Departamento de Sistemas -- Universidade Y\\
-\texttt{\{autora,autorb\}@universidade.br}
-\end{center}
-
 \begin{abstract}
   This paper presents...
 \end{abstract}
 
-\noindent\textbf{Resumo.} Este artigo apresenta...
+\begin{resumo}
+  Este artigo apresenta...
+\end{resumo}
 
 \section{Introdução}
 
@@ -62,6 +49,6 @@ Apresentação dos resultados.
 
 Conclusões e trabalhos futuros.
 
-\bibliographystyle{plain}
+\bibliographystyle{sbc}
 
 \end{document}

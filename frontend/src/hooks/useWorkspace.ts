@@ -6,9 +6,8 @@ import {
   browseDirectories,
   fetchRecentProjects,
   removeRecentProject,
-  fetchTemplate,
-  saveFile,
 } from "@/lib/api";
+import { API_URL } from "@/lib/config";
 import type { WorkspaceInfo, BrowseResult, RecentProject } from "@/types";
 
 export type AppView = "home" | "editor";
@@ -41,11 +40,10 @@ export function useWorkspace() {
     const templateId = pendingTemplateRef.current;
     if (templateId) {
       try {
-        const tpl = await fetchTemplate(templateId);
-        await saveFile("main.tex", tpl.content);
-        setCreatedFromTemplate(true);
-      } catch (e) {
-        console.error("erro ao criar template:", e);
+        const res = await fetch(`${API_URL}/api/templates/${templateId}/deploy`, { method: "POST" });
+        if (res.ok) setCreatedFromTemplate(true);
+      } catch {
+        /* silently fail */
       }
       pendingTemplateRef.current = null;
     } else {
