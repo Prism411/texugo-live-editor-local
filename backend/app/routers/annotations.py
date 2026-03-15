@@ -1,0 +1,74 @@
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
+
+from app.services.annotations import (
+    get_or_create_user,
+    list_users,
+    get_annotations,
+    add_annotation,
+    resolve_annotation,
+    delete_annotation,
+)
+
+router = APIRouter()
+
+
+class UserRequest(BaseModel):
+    name: str | None = None
+
+
+class AnnotationRequest(BaseModel):
+    file: str
+    line: int | None = None
+    text: str
+    user_id: str
+
+
+class ResolveRequest(BaseModel):
+    id: str
+
+
+# --- users ---
+
+@router.post("/user")
+async def identify_user(body: UserRequest):
+    """Identifica ou cria o usuário baseado no hash da máquina."""
+    user = get_or_create_user(body.name)
+    return user
+
+
+@router.get("/users")
+async def get_users():
+    """Lista todos os usuários que já acessaram este workspace."""
+    return list_users()
+
+
+# --- annotations ---
+
+@router.get("/")
+async def list_annotations(file: str | None = None):
+    """Lista anotações, opcionalmente filtradas por arquivo."""
+    return get_annotations(file)
+
+
+@router.post("/")
+async def create_annotation(body: AnnotationRequest):
+    """Cria uma nova anotação em um arquivo."""
+    annotation = add_annotation(body.file, body.line, body.text, body.user_id)
+    return annotation
+
+
+@router.put("/resolve")
+async def mark_resolved(body: ResolveRequest):
+    """Marca uma anotação como resolvida."""
+    if not resolve_annotation(body.id):
+        raise HTTPException(status_code=404, detail="Anotação não encontrada")
+    return {"resolved": True}
+
+
+@router.delete("/{annotation_id}")
+async def remove_annotation(annotation_id: str):
+    """Remove uma anotação."""
+    if not delete_annotation(annotation_id):
+        raise HTTPException(status_code=404, detail="Anotação não encontrada")
+    return {"deleted": True}
