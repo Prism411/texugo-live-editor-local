@@ -71,16 +71,30 @@ export function useEditor(settings: Settings): EditorState & EditorActions {
   }, [loadTree]);
 
   const handleFileSelect = useCallback(async (path: string) => {
+    // clicar em .pdf → exibir direto no viewer sem abrir no editor
+    if (path.endsWith(".pdf")) {
+      setPdfUrl(getPdfUrl(path));
+      setActiveFile(null);
+      setContent("");
+      setSavedContent("");
+      return;
+    }
+
     try {
       const { content: fileContent } = await readFile(path);
       setActiveFile(path);
       setContent(fileContent);
       setSavedContent(fileContent);
       updateLog("", false);
+
+      // pre-compilar ao abrir .tex se a setting estiver ativada
+      if (settings.compileOnOpen && path.endsWith(".tex")) {
+        doCompile(path, fileContent, false);
+      }
     } catch {
       updateLog(`erro ao abrir: ${path}`, true);
     }
-  }, [updateLog]);
+  }, [updateLog, settings.compileOnOpen, doCompile]);
 
   const doCompile = useCallback(async (file: string, currentContent: string, unsaved: boolean) => {
     if (!file.endsWith(".tex") || compilingRef.current) return;

@@ -21,6 +21,7 @@ export interface Settings {
   compileMode: CompileMode;
   autoCompileDelay: number;
   fontSize: number;
+  compileOnOpen: boolean;
 }
 
 export interface WorkspaceInfo {

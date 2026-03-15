@@ -9,6 +9,7 @@ const DEFAULTS: Settings = {
   compileMode: "on-save",
   autoCompileDelay: 2000,
   fontSize: 14,
+  compileOnOpen: true,
 };
 
 function loadSettings(): Settings {

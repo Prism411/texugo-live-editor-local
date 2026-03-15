@@ -71,6 +71,22 @@ export default function SettingsPanel({ settings, onUpdate, onClose }: SettingsP
           </div>
 
           <div className={styles.section}>
+            <div className={styles.field}>
+              <label className={styles.checkboxLabel}>
+                <input
+                  type="checkbox"
+                  checked={settings.compileOnOpen}
+                  onChange={(e) => onUpdate("compileOnOpen", e.target.checked)}
+                />
+                compilar ao abrir arquivo .tex
+              </label>
+              <span className={styles.checkboxDesc}>
+                pré-compila automaticamente quando um .tex é aberto
+              </span>
+            </div>
+          </div>
+
+          <div className={styles.section}>
             <h3 className={styles.sectionTitle}>editor</h3>
 
             <div className={styles.field}>

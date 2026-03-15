@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRight, ChevronDown, File, Folder, FolderOpen } from "lucide-react";
+import { ChevronRight, ChevronDown, File, FileText, Folder, FolderOpen } from "lucide-react";
 import type { FileNode } from "@/types";
 import styles from "./FileExplorer.module.css";
 
@@ -11,11 +11,15 @@ interface FileExplorerProps {
   onFileSelect: (path: string) => void;
 }
 
-const TEX_EXTENSIONS = new Set([".tex", ".bib", ".sty", ".cls"]);
+const RELEVANT_EXTENSIONS = new Set([".tex", ".bib", ".sty", ".cls", ".pdf"]);
 
-function isTexRelated(name: string): boolean {
+function isRelevant(name: string): boolean {
   const ext = name.slice(name.lastIndexOf("."));
-  return TEX_EXTENSIONS.has(ext);
+  return RELEVANT_EXTENSIONS.has(ext);
+}
+
+function isPdf(name: string): boolean {
+  return name.endsWith(".pdf");
 }
 
 function FileTreeItem({
@@ -60,7 +64,8 @@ function FileTreeItem({
   }
 
   const itemClass = isActive ? styles.itemActive : styles.item;
-  const dimClass = isTexRelated(node.name) ? "" : ` ${styles.itemDimmed}`;
+  const dimClass = isRelevant(node.name) ? "" : ` ${styles.itemDimmed}`;
+  const Icon = isPdf(node.name) ? FileText : File;
 
   return (
     <button
@@ -68,7 +73,7 @@ function FileTreeItem({
       onClick={() => onFileSelect(node.path)}
       style={indent}
     >
-      <File size={14} />
+      <Icon size={14} />
       {node.name}
     </button>
   );

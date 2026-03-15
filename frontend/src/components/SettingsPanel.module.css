@@ -85,6 +85,27 @@
   margin-bottom: var(--space-md);
 }
 
+.checkboxLabel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  font-size: var(--font-size-md);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.checkboxLabel input[type="checkbox"] {
+  accent-color: var(--accent);
+}
+
+.checkboxDesc {
+  display: block;
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+  margin-top: var(--space-xs);
+  margin-left: 28px;
+}
+
 .radioGroup {
   display: flex;
   flex-direction: column;
