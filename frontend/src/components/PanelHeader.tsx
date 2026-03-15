@@ -26,14 +26,14 @@ export default function PanelHeader({
       {icon}
       <span className={styles.title}>{title}</span>
       {children}
-      <div className={styles.actions}>
+      <div className={styles.actions} onPointerDown={(e) => e.stopPropagation()}>
         {onFloat && !isFloating && (
-          <button className={styles.btn} onClick={(e) => { e.stopPropagation(); onFloat(); }} title="desacoplar janela">
+          <button className={styles.btn} onClick={onFloat} title="desacoplar janela">
             <Maximize2 size={11} />
           </button>
         )}
         {onClose && (
-          <button className={styles.btn} onClick={(e) => { e.stopPropagation(); onClose(); }} title="fechar">
+          <button className={styles.btn} onClick={onClose} title="fechar">
             <X size={11} />
           </button>
         )}

@@ -2,7 +2,8 @@
 
 import { useState, useCallback, useMemo } from "react";
 import dynamic from "next/dynamic";
-import { X, Home } from "lucide-react";
+import { X, Home, ScrollText } from "lucide-react";
+import PanelHeader from "@/components/PanelHeader";
 import type { TextSelection } from "@/components/Editor";
 import AnnotationPopup from "@/components/AnnotationPopup";
 import FileExplorer from "@/components/FileExplorer";
@@ -271,14 +272,11 @@ export default function HomePage() {
         )}
       </div>
 
-      {editor.logVisible && (
+      {editor.logVisible && fp.panels.console.mode === "docked" && (
         <div className={editor.logIsError ? styles.logPanelError : styles.logPanel}>
-          <div className={styles.logHeader}>
-            <span>console</span>
-            <button className={styles.logClose} onClick={editor.toggleLog} title="fechar console">
-              <X size={14} />
-            </button>
-          </div>
+          <PanelHeader title="log" icon={<ScrollText size={12} />} onFloat={() => fp.toggleMode("console")} onClose={editor.toggleLog}>
+            {editor.logIsError && <span style={{ color: "var(--error)", fontSize: 10 }}>erro</span>}
+          </PanelHeader>
           <div className={styles.logContent}>
             {editor.log || "sem output"}
           </div>
@@ -361,6 +359,17 @@ export default function HomePage() {
             onClose={ann.toggle}
             isFloating
           />
+        </FloatingWindow>
+      )}
+
+      {editor.logVisible && fp.panels.console.mode === "floating" && (
+        <FloatingWindow {...fp.getProps("console")}>
+          <div className={editor.logIsError ? styles.logPanelError : styles.logPanel} style={{ height: "100%" }}>
+            <PanelHeader title="log" icon={<ScrollText size={12} />} onClose={editor.toggleLog} isFloating />
+            <div className={styles.logContent}>
+              {editor.log || "sem output"}
+            </div>
+          </div>
         </FloatingWindow>
       )}
 
