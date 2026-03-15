@@ -12,7 +12,7 @@ import SettingsPanel from "@/components/SettingsPanel";
 import AnnotationsPanel from "@/components/AnnotationsPanel";
 import { useEditor } from "@/hooks/useEditor";
 import { useWorkspace } from "@/hooks/useWorkspace";
-import { useSettings } from "@/hooks/useSettings";
+import { usePreferences } from "@/hooks/usePreferences";
 import { useAnnotations } from "@/hooks/useAnnotations";
 import type { EditorStatus } from "@/types";
 import styles from "./page.module.css";
@@ -35,8 +35,13 @@ const STATUS_STYLES: Record<EditorStatus, string> = {
 
 export default function HomePage() {
   const ws = useWorkspace();
-  const { settings, updateSetting } = useSettings();
-  const editor = useEditor(settings);
+  const { prefs, updatePref, updateSyntaxColor, updateThemeColor } = usePreferences();
+  const editor = useEditor({
+    compileMode: prefs.compileMode,
+    autoCompileDelay: prefs.autoCompileDelay,
+    fontSize: prefs.fontSize,
+    compileOnOpen: prefs.compileOnOpen,
+  });
   const ann = useAnnotations();
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -54,7 +59,6 @@ export default function HomePage() {
     await ws.openProject(path);
     editor.loadTree();
     ann.loadAnnotations();
-    // se veio de template, abrir o main.tex criado
     if (ws.pendingTemplateId) {
       setTimeout(() => editor.handleFileSelect("main.tex"), 300);
     }
@@ -66,7 +70,7 @@ export default function HomePage() {
         <ProjectList
           recentProjects={ws.recentProjects}
           onOpenProject={handleOpenProject}
-          onBrowse={() => ws.startBrowse()}
+          onBrowse={() => ws.startBrowse(prefs.defaultWorkspace || undefined)}
           onRemoveRecent={ws.removeRecent}
           onUseTemplate={(id) => ws.startBrowseForTemplate(id)}
         />
@@ -116,7 +120,7 @@ export default function HomePage() {
               content={editor.content}
               onChange={editor.setContent}
               onSave={editor.handleSave}
-              fontSize={settings.fontSize}
+              fontSize={prefs.fontSize}
             />
           ) : (
             <div className={styles.placeholder}>
@@ -159,22 +163,16 @@ export default function HomePage() {
       <div className={styles.statusBar}>
         <div className={styles.statusLeft}>
           <span className={statusStyle}>{statusLabel}</span>
-          <span className={styles.statusMode}>{settings.compileMode}</span>
+          <span className={styles.statusMode}>{prefs.compileMode}</span>
           {ann.user && <span className={styles.statusUser}>{ann.user.name}</span>}
         </div>
         <div className={styles.statusRight}>
-          <button
-            className={styles.statusToggle}
-            onClick={ann.toggle}
-            title={ann.visible ? "fechar anotações" : "abrir anotações"}
-          >
+          <button className={styles.statusToggle} onClick={ann.toggle}
+            title={ann.visible ? "fechar anotações" : "abrir anotações"}>
             <MessageSquare size={12} />
           </button>
-          <button
-            className={styles.statusToggle}
-            onClick={editor.toggleLog}
-            title={editor.logVisible ? "fechar console" : "abrir console"}
-          >
+          <button className={styles.statusToggle} onClick={editor.toggleLog}
+            title={editor.logVisible ? "fechar console" : "abrir console"}>
             <Terminal size={12} />
           </button>
           <span>{editor.activeFile || ""}</span>
@@ -183,8 +181,10 @@ export default function HomePage() {
 
       {settingsOpen && (
         <SettingsPanel
-          settings={settings}
-          onUpdate={updateSetting}
+          prefs={prefs}
+          onUpdatePref={updatePref}
+          onUpdateSyntaxColor={updateSyntaxColor}
+          onUpdateThemeColor={updateThemeColor}
           onClose={() => setSettingsOpen(false)}
         />
       )}
