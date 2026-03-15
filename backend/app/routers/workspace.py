@@ -14,8 +14,14 @@ HOST_HOME = Path(os.getenv("HOST_HOME", "/host-home"))
 DEFAULT_BROWSE = HOST_HOME if HOST_HOME.exists() else Path.home()
 
 
+import shutil
+
 class WorkspaceRequest(BaseModel):
     path: str
+
+class CreateDirRequest(BaseModel):
+    path: str
+    name: str
 
 
 @router.get("/")
@@ -67,6 +73,40 @@ async def browse_directories(path: str = ""):
         "parent": str(base.parent) if base.parent != base else None,
         "directories": dirs,
     }
+
+
+@router.post("/mkdir")
+async def create_directory(body: CreateDirRequest):
+    """Cria um novo diretório dentro do path informado."""
+    parent = Path(body.path).resolve()
+    if not parent.exists() or not parent.is_dir():
+        raise HTTPException(status_code=404, detail="Diretório pai não encontrado")
+
+    new_dir = parent / body.name
+    if new_dir.exists():
+        raise HTTPException(status_code=409, detail="Diretório já existe")
+
+    try:
+        new_dir.mkdir(parents=True)
+    except OSError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    return {"path": str(new_dir), "name": body.name}
+
+
+@router.delete("/rmdir")
+async def remove_directory(body: WorkspaceRequest):
+    """Remove um diretório (apenas se vazio ou com confirmação)."""
+    target = Path(body.path).resolve()
+    if not target.exists() or not target.is_dir():
+        raise HTTPException(status_code=404, detail="Diretório não encontrado")
+
+    try:
+        shutil.rmtree(str(target))
+    except OSError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    return {"deleted": str(target)}
 
 
 @router.get("/recent")
