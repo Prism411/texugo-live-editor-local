@@ -1,17 +1,17 @@
 from pathlib import Path
 
-from app.config import WORKSPACE_DIR
+from app import config
 from app.services.path_utils import resolve_workspace_path
 
 
 def get_file_tree(base: Path | None = None) -> list[dict]:
-    root = base or WORKSPACE_DIR
+    root = base or config.WORKSPACE_DIR
     tree = []
     try:
         for entry in sorted(root.iterdir()):
             if entry.name.startswith("."):
                 continue
-            node: dict = {"name": entry.name, "path": str(entry.relative_to(WORKSPACE_DIR))}
+            node: dict = {"name": entry.name, "path": str(entry.relative_to(config.WORKSPACE_DIR))}
             if entry.is_dir():
                 node["type"] = "directory"
                 node["children"] = get_file_tree(entry)

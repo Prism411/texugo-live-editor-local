@@ -1,6 +1,6 @@
 import asyncio
 
-from app.config import WORKSPACE_DIR
+from app import config
 from app.services.path_utils import resolve_workspace_path, ensure_suffix
 
 
@@ -40,7 +40,7 @@ async def compile_latex(relative_path: str) -> dict:
 
     return {
         "success": success,
-        "pdf_path": str(pdf_path.relative_to(WORKSPACE_DIR)) if success else None,
+        "pdf_path": str(pdf_path.relative_to(config.WORKSPACE_DIR)) if success else None,
         "output": output,
         "errors": errors,
         "return_code": process.returncode,
