@@ -34,10 +34,12 @@ class _Handler(FileSystemEventHandler):
         src = getattr(event, "src_path", "")
         if self._should_ignore(src):
             return
-        # normalizar event types (watchdog pode reportar "closed" para writes)
+        # normalizar event types
         event_type = event.event_type
-        if event_type in ("closed", "modified"):
+        if event_type in ("closed", "closed_no_write", "modified"):
             event_type = "modified"
+        if event_type in ("opened",):
+            return  # ignorar opens
         self._watcher._schedule_notify(src, event_type, event.is_directory)
 
 

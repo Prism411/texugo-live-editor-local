@@ -16,8 +16,8 @@ RUN apt-get update && \
     mv tectonic /usr/local/bin/ && \
     rm -rf /var/lib/apt/lists/*
 
-# Criar diretórios para claude code (binário montado via volume)
-RUN mkdir -p /root/.local/share/claude/versions /root/.claude
+# Instalar Claude Code via npm
+RUN npm install -g @anthropic-ai/claude-code 2>/dev/null || true
 
 # Pre-cache common LaTeX packages (evita download na primeira compilação)
 RUN mkdir /tmp/texcache && \
