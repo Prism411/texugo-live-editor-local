@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import dynamic from "next/dynamic";
 import { Terminal, X, Home } from "lucide-react";
 import FileExplorer from "@/components/FileExplorer";
@@ -7,8 +8,10 @@ import Toolbar from "@/components/Toolbar";
 import PdfViewer from "@/components/PdfViewer";
 import ProjectList from "@/components/ProjectList";
 import FolderBrowser from "@/components/FolderBrowser";
+import SettingsPanel from "@/components/SettingsPanel";
 import { useEditor } from "@/hooks/useEditor";
 import { useWorkspace } from "@/hooks/useWorkspace";
+import { useSettings } from "@/hooks/useSettings";
 import type { EditorStatus } from "@/types";
 import styles from "./page.module.css";
 
@@ -30,7 +33,9 @@ const STATUS_STYLES: Record<EditorStatus, string> = {
 
 export default function HomePage() {
   const ws = useWorkspace();
-  const editor = useEditor();
+  const { settings, updateSetting } = useSettings();
+  const editor = useEditor(settings);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const statusLabel =
     editor.status === "idle" && editor.hasUnsavedChanges
@@ -77,6 +82,7 @@ export default function HomePage() {
         onCompile={editor.handleCompile}
         onSave={editor.handleSave}
         onRefreshTree={editor.loadTree}
+        onOpenSettings={() => setSettingsOpen(true)}
         extraLeft={
           <button className={styles.homeBtn} onClick={ws.goHome} title="voltar à homepage">
             <Home size={14} />
@@ -99,6 +105,7 @@ export default function HomePage() {
               content={editor.content}
               onChange={editor.setContent}
               onSave={editor.handleSave}
+              fontSize={settings.fontSize}
             />
           ) : (
             <div className={styles.placeholder}>
@@ -127,7 +134,10 @@ export default function HomePage() {
       )}
 
       <div className={styles.statusBar}>
-        <span className={statusStyle}>{statusLabel}</span>
+        <div className={styles.statusLeft}>
+          <span className={statusStyle}>{statusLabel}</span>
+          <span className={styles.statusMode}>{settings.compileMode}</span>
+        </div>
         <div className={styles.statusRight}>
           <button
             className={styles.statusToggle}
@@ -139,6 +149,14 @@ export default function HomePage() {
           <span>{editor.activeFile || ""}</span>
         </div>
       </div>
+
+      {settingsOpen && (
+        <SettingsPanel
+          settings={settings}
+          onUpdate={updateSetting}
+          onClose={() => setSettingsOpen(false)}
+        />
+      )}
     </div>
   );
 }

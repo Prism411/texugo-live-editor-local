@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Play, Save, Download, RotateCcw } from "lucide-react";
+import { Play, Save, RotateCcw, Settings } from "lucide-react";
 import styles from "./Toolbar.module.css";
 
 interface ToolbarProps {
@@ -12,6 +12,7 @@ interface ToolbarProps {
   onCompile: () => void;
   onSave: () => void;
   onRefreshTree: () => void;
+  onOpenSettings: () => void;
   extraLeft?: ReactNode;
 }
 
@@ -19,10 +20,10 @@ export default function Toolbar({
   activeFile,
   isCompiling,
   hasUnsavedChanges,
-  pdfUrl,
   onCompile,
   onSave,
   onRefreshTree,
+  onOpenSettings,
   extraLeft,
 }: ToolbarProps) {
   return (
@@ -59,12 +60,9 @@ export default function Toolbar({
         {isCompiling ? "compilando..." : "compilar"}
       </button>
 
-      {pdfUrl && (
-        <a className={styles.btn} href={pdfUrl} download title="baixar pdf">
-          <Download size={14} />
-          pdf
-        </a>
-      )}
+      <button className={styles.btn} onClick={onOpenSettings} title="configurações">
+        <Settings size={14} />
+      </button>
     </div>
   );
 }
