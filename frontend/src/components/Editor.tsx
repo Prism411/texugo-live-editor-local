@@ -194,14 +194,14 @@ export default function Editor({ content, onChange, onSave, onAnnotate, onAnnota
 
     // botão flutuante
     const btn = document.createElement("button");
-    btn.textContent = "💬 anotar";
-    btn.className = "cm-annotate-btn";
+    btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> anotar`;
     btn.style.cssText = `
       position: absolute; z-index: 50; display: none;
-      padding: 4px 10px; font-size: 11px; font-family: inherit;
-      background: #f9e2af; color: #1e1e2e; border: none;
-      border-radius: 4px; cursor: pointer; font-weight: 600;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+      padding: 3px 10px; font-size: 10px; font-family: inherit;
+      background: var(--accent, #89b4fa); color: var(--bg-primary, #1e1e2e);
+      border: none; border-radius: 4px; cursor: pointer; font-weight: 600;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4); line-height: 1;
+      display: none; align-items: center; gap: 4px;
     `;
     el.style.position = "relative";
     el.appendChild(btn);
@@ -225,7 +225,7 @@ export default function Editor({ content, onChange, onSave, onAnnotate, onAnnota
           const rect = el.getBoundingClientRect();
           btn.style.left = `${coords.left - rect.left}px`;
           btn.style.top = `${coords.top - rect.top - 30}px`;
-          btn.style.display = "block";
+          btn.style.display = "flex";
         }
       }, 10);
     };
