@@ -21,12 +21,13 @@ services:
       - "8000:8000"
     volumes:
       - ./backend/app:/app/app
+      - ./backend/templates:/app/templates
       - ${WORKSPACE_PATH:-./_workspace}:/workspace
       - ${HOME}:/host-home
       - texugo-data:/root/.texugo
-
-volumes:
-  texugo-data:
     environment:
       - WORKSPACE_DIR=/workspace
       - HOST_HOME=/host-home
+
+volumes:
+  texugo-data:
