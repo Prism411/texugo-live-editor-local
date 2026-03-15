@@ -33,10 +33,17 @@ describe("FileExplorer", () => {
     expect(screen.getByText("chapters")).toBeInTheDocument();
   });
 
-  it("expande diretório ao clicar e mostra filhos", () => {
+  it("diretórios raiz iniciam expandidos e mostram filhos", () => {
     render(<FileExplorer tree={sampleTree} activeFile={null} onFileSelect={vi.fn()} />);
-    fireEvent.click(screen.getByText("chapters"));
+    // diretórios em depth=0 iniciam expandidos
     expect(screen.getByText("intro.tex")).toBeInTheDocument();
+  });
+
+  it("colapsa diretório ao clicar e esconde filhos", () => {
+    render(<FileExplorer tree={sampleTree} activeFile={null} onFileSelect={vi.fn()} />);
+    expect(screen.getByText("intro.tex")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("chapters"));
+    expect(screen.queryByText("intro.tex")).not.toBeInTheDocument();
   });
 
   it("chama onFileSelect com o path correto ao clicar em um arquivo", () => {
@@ -61,8 +68,7 @@ describe("FileExplorer", () => {
   it("chama onFileSelect com path de arquivo em subdiretório", () => {
     const onSelect = vi.fn();
     render(<FileExplorer tree={sampleTree} activeFile={null} onFileSelect={onSelect} />);
-    // expandir chapters primeiro
-    fireEvent.click(screen.getByText("chapters"));
+    // depth=0 já inicia expandido, então intro.tex já está visível
     fireEvent.click(screen.getByText("intro.tex"));
     expect(onSelect).toHaveBeenCalledWith("chapters/intro.tex");
   });
