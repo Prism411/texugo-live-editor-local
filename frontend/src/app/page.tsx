@@ -13,6 +13,7 @@ import FolderBrowser from "@/components/FolderBrowser";
 import SettingsPanel from "@/components/SettingsPanel";
 import AnnotationsPanel from "@/components/AnnotationsPanel";
 import GitPanel from "@/components/GitPanel";
+import TerminalPanel from "@/components/TerminalPanel";
 import FloatingWindow from "@/components/FloatingWindow";
 import { useEditor } from "@/hooks/useEditor";
 import { useWorkspace } from "@/hooks/useWorkspace";
@@ -58,6 +59,13 @@ export default function HomePage() {
   const [hoveredAnnotation, setHoveredAnnotation] = useState<Annotation | null>(null);
   const [hoverPos, setHoverPos] = useState<{ top: number; left: number } | null>(null);
   const [scrollToPos, setScrollToPos] = useState<number | null>(null);
+  const [terminals, setTerminals] = useState<string[]>([]);
+  const addTerminal = useCallback(() => {
+    setTerminals((prev) => [...prev, `${prev.length + 1}`]);
+  }, []);
+  const removeTerminal = useCallback((id: string) => {
+    setTerminals((prev) => prev.filter((t) => t !== id));
+  }, []);
 
   useFileSync({
     enabled: ws.view === "editor",
@@ -169,6 +177,7 @@ export default function HomePage() {
         onToggleAnnotations={ann.toggle}
         onToggleConsole={editor.toggleLog}
         onFloatPanel={(id) => fp.toggleMode(id as "git" | "annotations" | "console" | "pdf")}
+        onNewTerminal={addTerminal}
         gitVisible={gitVisible}
         annotationsVisible={ann.visible}
         consoleVisible={editor.logVisible}
@@ -346,6 +355,24 @@ export default function HomePage() {
           />
         </FloatingWindow>
       )}
+
+      {/* terminais flutuantes */}
+      {terminals.map((tid) => (
+        <FloatingWindow
+          key={tid}
+          id={`terminal-${tid}`}
+          title={`terminal ${tid}`}
+          mode="floating"
+          position={{ x: 100 + Number(tid) * 30, y: 100 + Number(tid) * 30 }}
+          size={{ width: 600, height: 350 }}
+          onPositionChange={() => {}}
+          onSizeChange={() => {}}
+          onToggleMode={() => removeTerminal(tid)}
+          onClose={() => removeTerminal(tid)}
+        >
+          <TerminalPanel id={tid} onClose={() => removeTerminal(tid)} />
+        </FloatingWindow>
+      ))}
 
       {settingsOpen && (
         <SettingsPanel

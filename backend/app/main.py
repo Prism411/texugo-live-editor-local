@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import config
 from app.config import CORS_ORIGINS
-from app.routers import files, compile, workspace, templates, annotations, preferences, git, ws
+from app.routers import files, compile, workspace, templates, annotations, preferences, git, ws, terminal
 from app.services.file_watcher import watcher
 
 
@@ -34,6 +34,7 @@ app.include_router(annotations.router, prefix="/api/annotations", tags=["annotat
 app.include_router(preferences.router, prefix="/api/preferences", tags=["preferences"])
 app.include_router(git.router, prefix="/api/git", tags=["git"])
 app.include_router(ws.router)
+app.include_router(terminal.router)
 
 
 @app.get("/api/health")

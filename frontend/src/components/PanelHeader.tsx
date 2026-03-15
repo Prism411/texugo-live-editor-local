@@ -26,22 +26,20 @@ export default function PanelHeader({
       {icon}
       <span className={styles.title}>{title}</span>
       {children}
-      <div className={styles.actions}>
-        {onFloat && (
-          <button
-            className={styles.btn}
-            onClick={onFloat}
-            title={isFloating ? "acoplar" : "desacoplar janela"}
-          >
-            {isFloating ? <Minimize2 size={11} /> : <Maximize2 size={11} />}
-          </button>
-        )}
-        {onClose && (
-          <button className={styles.btn} onClick={onClose} title="fechar">
-            <X size={11} />
-          </button>
-        )}
-      </div>
+      {!isFloating && (
+        <div className={styles.actions}>
+          {onFloat && (
+            <button className={styles.btn} onClick={onFloat} title="desacoplar janela">
+              <Maximize2 size={11} />
+            </button>
+          )}
+          {onClose && (
+            <button className={styles.btn} onClick={onClose} title="fechar">
+              <X size={11} />
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Play, Save, RotateCcw, Settings, GitBranch, MessageSquare, Terminal } from "lucide-react";
+import { Play, Save, RotateCcw, Settings, GitBranch, MessageSquare, Terminal, Plus } from "lucide-react";
 import TexugoIcon from "./TexugoIcon";
 import styles from "./Toolbar.module.css";
 
@@ -19,6 +19,7 @@ interface ToolbarProps {
   onToggleAnnotations: () => void;
   onToggleConsole: () => void;
   onFloatPanel?: (id: string) => void;
+  onNewTerminal?: () => void;
   gitVisible: boolean;
   annotationsVisible: boolean;
   consoleVisible: boolean;
@@ -38,6 +39,7 @@ export default function Toolbar({
   onToggleAnnotations,
   onToggleConsole,
   onFloatPanel,
+  onNewTerminal,
   gitVisible,
   annotationsVisible,
   consoleVisible,
@@ -107,6 +109,12 @@ export default function Toolbar({
       >
         <Terminal size={14} />
       </button>
+
+      {onNewTerminal && (
+        <button className={styles.toggleBtn} onClick={onNewTerminal} title="novo terminal">
+          <Plus size={10} /><Terminal size={14} />
+        </button>
+      )}
 
       <button className={styles.btn} onClick={onOpenSettings} title="configurações">
         <Settings size={14} />
