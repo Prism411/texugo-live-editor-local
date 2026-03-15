@@ -1,10 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { Panel, PanelGroup } from "react-resizable-panels";
 import { Terminal, X } from "lucide-react";
 import FileExplorer from "@/components/FileExplorer";
 import Toolbar from "@/components/Toolbar";
 import PdfViewer from "@/components/PdfViewer";
+import ResizeHandle from "@/components/ResizeHandle";
 import { useEditor } from "@/hooks/useEditor";
 import type { EditorStatus } from "@/types";
 import styles from "./page.module.css";
@@ -50,43 +52,62 @@ export default function Home() {
         onRefreshTree={editor.loadTree}
       />
 
-      <div className={styles.mainContent}>
-        <FileExplorer
-          tree={editor.tree}
-          activeFile={editor.activeFile}
-          onFileSelect={editor.handleFileSelect}
-        />
+      <PanelGroup direction="vertical" autoSaveId="texugo-vertical">
+        <Panel defaultSize={80} minSize={40}>
+          <PanelGroup direction="horizontal" autoSaveId="texugo-horizontal">
+            <Panel defaultSize={15} minSize={8} maxSize={30}>
+              <FileExplorer
+                tree={editor.tree}
+                activeFile={editor.activeFile}
+                onFileSelect={editor.handleFileSelect}
+              />
+            </Panel>
 
-        <div className={styles.editorPanel}>
-          {editor.activeFile ? (
-            <Editor
-              content={editor.content}
-              onChange={editor.setContent}
-              onSave={editor.handleSave}
-            />
-          ) : (
-            <div className={styles.placeholder}>
-              selecione um arquivo para editar
-            </div>
-          )}
-        </div>
+            <ResizeHandle />
 
-        <PdfViewer pdfUrl={editor.pdfUrl} isCompiling={editor.isCompiling} />
-      </div>
+            <Panel defaultSize={45} minSize={20}>
+              <div className={styles.editorPanel}>
+                {editor.activeFile ? (
+                  <Editor
+                    content={editor.content}
+                    onChange={editor.setContent}
+                    onSave={editor.handleSave}
+                  />
+                ) : (
+                  <div className={styles.placeholder}>
+                    selecione um arquivo para editar
+                  </div>
+                )}
+              </div>
+            </Panel>
 
-      {editor.logVisible && (
-        <div className={editor.logIsError ? styles.logPanelError : styles.logPanel}>
-          <div className={styles.logHeader}>
-            <span>console</span>
-            <button className={styles.logClose} onClick={editor.toggleLog} title="fechar console">
-              <X size={14} />
-            </button>
-          </div>
-          <div className={styles.logContent}>
-            {editor.log || "sem output"}
-          </div>
-        </div>
-      )}
+            <ResizeHandle />
+
+            <Panel defaultSize={40} minSize={15}>
+              <PdfViewer pdfUrl={editor.pdfUrl} isCompiling={editor.isCompiling} />
+            </Panel>
+          </PanelGroup>
+        </Panel>
+
+        {editor.logVisible && (
+          <>
+            <ResizeHandle direction="vertical" />
+            <Panel defaultSize={20} minSize={5} maxSize={50}>
+              <div className={editor.logIsError ? styles.logPanelError : styles.logPanel}>
+                <div className={styles.logHeader}>
+                  <span>console</span>
+                  <button className={styles.logClose} onClick={editor.toggleLog} title="fechar console">
+                    <X size={14} />
+                  </button>
+                </div>
+                <div className={styles.logContent}>
+                  {editor.log || "sem output"}
+                </div>
+              </div>
+            </Panel>
+          </>
+        )}
+      </PanelGroup>
 
       <div className={styles.statusBar}>
         <span className={statusStyle}>{statusLabel}</span>
