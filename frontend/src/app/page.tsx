@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Panel, PanelGroup } from "react-resizable-panels";
+import { Panel, Group } from "react-resizable-panels";
 import { Terminal, X, Home } from "lucide-react";
 import FileExplorer from "@/components/FileExplorer";
 import Toolbar from "@/components/Toolbar";
@@ -86,9 +86,9 @@ export default function HomePage() {
         }
       />
 
-      <PanelGroup direction="vertical" autoSaveId="texugo-vertical">
+      <Group direction="vertical" autoSaveId="texugo-vertical">
         <Panel defaultSize={80} minSize={40}>
-          <PanelGroup direction="horizontal" autoSaveId="texugo-horizontal">
+          <Group direction="horizontal" autoSaveId="texugo-horizontal">
             <Panel defaultSize={15} minSize={8} maxSize={30}>
               <FileExplorer
                 tree={editor.tree}
@@ -120,7 +120,7 @@ export default function HomePage() {
             <Panel defaultSize={40} minSize={15}>
               <PdfViewer pdfUrl={editor.pdfUrl} isCompiling={editor.isCompiling} />
             </Panel>
-          </PanelGroup>
+          </Group>
         </Panel>
 
         {editor.logVisible && (
@@ -141,7 +141,7 @@ export default function HomePage() {
             </Panel>
           </>
         )}
-      </PanelGroup>
+      </Group>
 
       <div className={styles.statusBar}>
         <span className={statusStyle}>{statusLabel}</span>

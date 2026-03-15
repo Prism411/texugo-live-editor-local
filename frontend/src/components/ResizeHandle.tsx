@@ -1,6 +1,7 @@
 "use client";
 
-import { PanelResizeHandle } from "react-resizable-panels";
+import { Separator } from "react-resizable-panels";
+
 import styles from "./ResizeHandle.module.css";
 
 interface ResizeHandleProps {
@@ -9,7 +10,7 @@ interface ResizeHandleProps {
 
 export default function ResizeHandle({ direction = "horizontal" }: ResizeHandleProps) {
   return (
-    <PanelResizeHandle
+    <Separator
       className={direction === "horizontal" ? styles.horizontal : styles.vertical}
     />
   );
