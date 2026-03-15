@@ -1,10 +1,22 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app import config
 from app.config import CORS_ORIGINS
-from app.routers import files, compile, workspace, templates, annotations, preferences, git
+from app.routers import files, compile, workspace, templates, annotations, preferences, git, ws
+from app.services.file_watcher import watcher
 
-app = FastAPI(title="Texugo Live Editor API")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await watcher.start(config.WORKSPACE_DIR)
+    yield
+    await watcher.stop()
+
+
+app = FastAPI(title="Texugo Live Editor API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -21,6 +33,7 @@ app.include_router(templates.router, prefix="/api/templates", tags=["templates"]
 app.include_router(annotations.router, prefix="/api/annotations", tags=["annotations"])
 app.include_router(preferences.router, prefix="/api/preferences", tags=["preferences"])
 app.include_router(git.router, prefix="/api/git", tags=["git"])
+app.include_router(ws.router)
 
 
 @app.get("/api/health")

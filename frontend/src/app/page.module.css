@@ -19,6 +19,38 @@
   border-right: 1px solid var(--border);
 }
 
+.externalChangeBar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-xs) var(--space-lg);
+  background: rgba(249, 226, 175, 0.12);
+  border-bottom: 1px solid var(--warning);
+  font-size: 11px;
+  color: var(--warning);
+}
+
+.externalChangeBar span {
+  flex: 1;
+}
+
+.externalChangeBar button {
+  padding: 2px 8px;
+  border: 1px solid var(--warning);
+  border-radius: 3px;
+  background: none;
+  color: var(--warning);
+  font-size: 10px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.externalChangeBar button:first-of-type {
+  background: var(--warning);
+  color: var(--bg-primary);
+  font-weight: 600;
+}
+
 .editorPanel {
   flex: 1;
   display: flex;

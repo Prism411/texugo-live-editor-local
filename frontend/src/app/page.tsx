@@ -17,6 +17,7 @@ import { useEditor } from "@/hooks/useEditor";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { usePreferences } from "@/hooks/usePreferences";
 import { useAnnotations } from "@/hooks/useAnnotations";
+import { useFileSync } from "@/hooks/useFileSync";
 import type { EditorStatus, Annotation } from "@/types";
 import styles from "./page.module.css";
 
@@ -53,6 +54,12 @@ export default function HomePage() {
   const [popupPos, setPopupPos] = useState<{ top: number; left: number } | null>(null);
   const [hoveredAnnotation, setHoveredAnnotation] = useState<Annotation | null>(null);
   const [hoverPos, setHoverPos] = useState<{ top: number; left: number } | null>(null);
+
+  useFileSync({
+    enabled: ws.view === "editor",
+    onFileChanged: (path, event) => editor.handleExternalChange(path, event),
+    onTreeChanged: () => editor.loadTree(),
+  });
 
   const handleAnnotate = useCallback((selection: TextSelection) => {
     setPendingSelection(selection);
@@ -177,6 +184,13 @@ export default function HomePage() {
         </div>
 
         <div className={styles.editorPanel}>
+          {editor.externalChange && (
+            <div className={styles.externalChangeBar}>
+              <span>arquivo alterado externamente</span>
+              <button onClick={editor.reloadFromDisk}>recarregar</button>
+              <button onClick={editor.dismissExternalChange}>manter local</button>
+            </div>
+          )}
           {editor.activeFile ? (
             <Editor
               content={editor.content}

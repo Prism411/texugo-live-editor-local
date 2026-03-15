@@ -43,7 +43,9 @@ async def set_workspace(body: WorkspaceRequest):
     if not new_path.is_dir():
         raise HTTPException(status_code=400, detail="Path não é um diretório")
 
+    from app.services.file_watcher import watcher
     config.WORKSPACE_DIR = new_path
+    await watcher.restart(new_path)
     recent_projects.add_recent(str(new_path))
 
     return {"path": str(new_path), "name": new_path.name}

@@ -29,6 +29,8 @@ def read_file(relative_path: str) -> str:
 
 
 def write_file(relative_path: str, content: str) -> None:
+    from app.services.file_watcher import watcher
     file_path = resolve_workspace_path(relative_path)
     file_path.parent.mkdir(parents=True, exist_ok=True)
+    watcher.mark_self_write(str(file_path.resolve()))
     file_path.write_text(content, encoding="utf-8")

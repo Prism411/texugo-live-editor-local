@@ -21,6 +21,7 @@ export interface EditorState {
   logVisible: boolean;
   hasUnsavedChanges: boolean;
   status: EditorStatus;
+  externalChange: string | null;
 }
 
 export interface EditorActions {
@@ -29,7 +30,11 @@ export interface EditorActions {
   handleFileSelect: (path: string) => Promise<void>;
   handleSave: () => Promise<void>;
   handleCompile: () => Promise<void>;
+  handleExternalChange: (path: string, event: string) => void;
+  reloadFromDisk: () => Promise<void>;
+  dismissExternalChange: () => void;
   toggleLog: () => void;
+  updateLog: (msg: string, isError: boolean) => void;
 }
 
 export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompileDelay" | "fontSize" | "compileOnOpen">): EditorState & EditorActions {
@@ -43,6 +48,7 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
   const [logIsError, setLogIsError] = useState(false);
   const [logVisible, setLogVisible] = useState(false);
   const [status, setStatus] = useState<EditorStatus>("idle");
+  const [externalChange, setExternalChange] = useState<string | null>(null);
 
   const hasUnsavedChanges = content !== savedContent;
   const compilingRef = useRef(false);
@@ -160,6 +166,40 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
     return () => clearTimeout(timer);
   }, [content, settings.compileMode, settings.autoCompileDelay, activeFile, hasUnsavedChanges, doCompile]);
 
+  const handleExternalChange = useCallback((path: string, event: string) => {
+    if (path !== activeFile) return;
+    if (event === "deleted") {
+      updateLog(`arquivo ${path} foi excluído externamente`, true);
+      return;
+    }
+    if (hasUnsavedChanges) {
+      setExternalChange(path);
+    } else {
+      readFile(path).then(({ content: newContent }) => {
+        setContent(newContent);
+        setSavedContent(newContent);
+        updateLog(`${path} atualizado externamente`, false);
+      }).catch(() => {});
+    }
+  }, [activeFile, hasUnsavedChanges, updateLog]);
+
+  const reloadFromDisk = useCallback(async () => {
+    if (!activeFile) return;
+    try {
+      const { content: newContent } = await readFile(activeFile);
+      setContent(newContent);
+      setSavedContent(newContent);
+      setExternalChange(null);
+      updateLog(`${activeFile} recarregado do disco`, false);
+    } catch {
+      updateLog("erro ao recarregar arquivo", true);
+    }
+  }, [activeFile, updateLog]);
+
+  const dismissExternalChange = useCallback(() => {
+    setExternalChange(null);
+  }, []);
+
   return {
     tree,
     activeFile,
@@ -171,11 +211,15 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
     logVisible,
     hasUnsavedChanges,
     status,
+    externalChange,
     setContent,
     loadTree,
     handleFileSelect,
     handleSave,
     handleCompile,
+    handleExternalChange,
+    reloadFromDisk,
+    dismissExternalChange,
     toggleLog,
     updateLog,
   };
