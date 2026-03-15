@@ -86,9 +86,9 @@ export default function HomePage() {
         }
       />
 
-      <Group direction="vertical" autoSaveId="texugo-vertical">
+      <Group orientation="vertical" id="texugo-vertical">
         <Panel defaultSize={80} minSize={40}>
-          <Group direction="horizontal" autoSaveId="texugo-horizontal">
+          <Group orientation="horizontal" id="texugo-horizontal">
             <Panel defaultSize={15} minSize={8} maxSize={30}>
               <FileExplorer
                 tree={editor.tree}
