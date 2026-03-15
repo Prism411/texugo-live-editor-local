@@ -14,7 +14,6 @@ import { useEditor } from "@/hooks/useEditor";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { useSettings } from "@/hooks/useSettings";
 import { useAnnotations } from "@/hooks/useAnnotations";
-import { fetchTemplate, saveFile } from "@/lib/api";
 import type { EditorStatus } from "@/types";
 import styles from "./page.module.css";
 
@@ -51,15 +50,13 @@ export default function HomePage() {
       ? styles.statusCompiling
       : STATUS_STYLES[editor.status];
 
-  const handleUseTemplate = async (templateId: string) => {
-    try {
-      const tpl = await fetchTemplate(templateId);
-      await saveFile("main.tex", tpl.content);
-      await ws.openProject((await import("@/lib/api")).then ? "." : ".");
-      editor.loadTree();
-      editor.handleFileSelect("main.tex");
-    } catch {
-      /* silently fail */
+  const handleOpenProject = async (path: string) => {
+    await ws.openProject(path);
+    editor.loadTree();
+    ann.loadAnnotations();
+    // se veio de template, abrir o main.tex criado
+    if (ws.pendingTemplateId) {
+      setTimeout(() => editor.handleFileSelect("main.tex"), 300);
     }
   };
 
@@ -68,27 +65,18 @@ export default function HomePage() {
       <div className={styles.app}>
         <ProjectList
           recentProjects={ws.recentProjects}
-          onOpenProject={(path) => {
-            ws.openProject(path).then(() => {
-              editor.loadTree();
-              ann.loadAnnotations();
-            });
-          }}
+          onOpenProject={handleOpenProject}
           onBrowse={() => ws.startBrowse()}
           onRemoveRecent={ws.removeRecent}
-          onUseTemplate={handleUseTemplate}
+          onUseTemplate={(id) => ws.startBrowseForTemplate(id)}
         />
         {ws.isBrowsing && ws.browseResult && (
           <FolderBrowser
             browseResult={ws.browseResult}
             onNavigate={(path) => ws.startBrowse(path)}
-            onSelect={(path) => {
-              ws.openProject(path).then(() => {
-                editor.loadTree();
-                ann.loadAnnotations();
-              });
-            }}
+            onSelect={handleOpenProject}
             onClose={ws.closeBrowse}
+            title={ws.pendingTemplateId ? "selecionar pasta para o novo projeto" : undefined}
           />
         )}
       </div>

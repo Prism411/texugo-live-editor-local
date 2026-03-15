@@ -2,11 +2,12 @@
 
 import { useState, useEffect, useCallback } from "react";
 import {
-  fetchWorkspace,
   setWorkspace as apiSetWorkspace,
   browseDirectories,
   fetchRecentProjects,
   removeRecentProject,
+  fetchTemplate,
+  saveFile,
 } from "@/lib/api";
 import type { WorkspaceInfo, BrowseResult, RecentProject } from "@/types";
 
@@ -18,6 +19,7 @@ export function useWorkspace() {
   const [recentProjects, setRecentProjects] = useState<RecentProject[]>([]);
   const [browseResult, setBrowseResult] = useState<BrowseResult | null>(null);
   const [isBrowsing, setIsBrowsing] = useState(false);
+  const [pendingTemplateId, setPendingTemplateId] = useState<string | null>(null);
 
   const loadRecent = useCallback(async () => {
     try {
@@ -38,12 +40,25 @@ export function useWorkspace() {
     setView("editor");
     setIsBrowsing(false);
     setBrowseResult(null);
+
+    // se tinha template pendente, criar main.tex
+    if (pendingTemplateId) {
+      try {
+        const tpl = await fetchTemplate(pendingTemplateId);
+        await saveFile("main.tex", tpl.content);
+      } catch {
+        /* silently fail */
+      }
+      setPendingTemplateId(null);
+    }
+
     loadRecent();
-  }, [loadRecent]);
+  }, [loadRecent, pendingTemplateId]);
 
   const goHome = useCallback(() => {
     setView("home");
     setWorkspaceState(null);
+    setPendingTemplateId(null);
     loadRecent();
   }, [loadRecent]);
 
@@ -57,9 +72,15 @@ export function useWorkspace() {
     }
   }, []);
 
+  const startBrowseForTemplate = useCallback(async (templateId: string) => {
+    setPendingTemplateId(templateId);
+    startBrowse();
+  }, [startBrowse]);
+
   const closeBrowse = useCallback(() => {
     setIsBrowsing(false);
     setBrowseResult(null);
+    setPendingTemplateId(null);
   }, []);
 
   const removeRecent = useCallback(async (path: string) => {
@@ -73,9 +94,11 @@ export function useWorkspace() {
     recentProjects,
     browseResult,
     isBrowsing,
+    pendingTemplateId,
     openProject,
     goHome,
     startBrowse,
+    startBrowseForTemplate,
     closeBrowse,
     removeRecent,
   };

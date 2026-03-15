@@ -9,6 +9,7 @@ interface FolderBrowserProps {
   onNavigate: (path: string) => void;
   onSelect: (path: string) => void;
   onClose: () => void;
+  title?: string;
 }
 
 export default function FolderBrowser({
@@ -16,12 +17,13 @@ export default function FolderBrowser({
   onNavigate,
   onSelect,
   onClose,
+  title,
 }: FolderBrowserProps) {
   return (
     <div className={styles.overlay} onClick={onClose}>
       <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
         <div className={styles.header}>
-          <span>selecionar pasta</span>
+          <span>{title || "selecionar pasta"}</span>
           <button className={styles.closeBtn} onClick={onClose}>
             <X size={16} />
           </button>
