@@ -74,6 +74,28 @@ export async function fetchRecentProjects(): Promise<RecentProject[]> {
   return res.json();
 }
 
+export async function createDirectory(path: string, name: string): Promise<{ path: string; name: string }> {
+  const res = await fetch(`${API_URL}/api/workspace/mkdir`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ path, name }),
+  });
+  if (!res.ok) {
+    const detail = await res.json();
+    throw new Error(detail.detail || "Failed to create directory");
+  }
+  return res.json();
+}
+
+export async function removeDirectory(path: string): Promise<void> {
+  const res = await fetch(`${API_URL}/api/workspace/rmdir`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ path }),
+  });
+  if (!res.ok) throw new Error("Failed to remove directory");
+}
+
 export async function removeRecentProject(path: string): Promise<void> {
   const res = await fetch(`${API_URL}/api/workspace/recent`, {
     method: "DELETE",

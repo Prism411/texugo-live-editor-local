@@ -103,17 +103,63 @@
   background: var(--accent-hover);
 }
 
+.selectBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.error {
+  padding: var(--space-sm) var(--space-xl);
+  font-size: var(--font-size-xs);
+  color: var(--error);
+  background: rgba(243, 139, 168, 0.1);
+}
+
+.createBar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-md) var(--space-xl);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-surface);
+}
+
+.createInput {
+  flex: 1;
+  padding: var(--space-xs) var(--space-md);
+  background: var(--bg-primary);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: var(--font-size-sm);
+  font-family: inherit;
+  outline: none;
+}
+
+.createInput::placeholder {
+  color: var(--text-muted);
+}
+
 .list {
   flex: 1;
   overflow-y: auto;
   padding: var(--space-md) 0;
 }
 
+.dirRow {
+  display: flex;
+  align-items: center;
+}
+
+.dirRow:hover .deleteBtn {
+  opacity: 1;
+}
+
 .dirItem {
+  flex: 1;
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  width: 100%;
   padding: var(--space-sm) var(--space-xl);
   background: none;
   border: none;
@@ -128,6 +174,25 @@
 .dirItem:hover {
   background: var(--bg-hover);
   color: var(--text-primary);
+}
+
+.deleteBtn {
+  display: flex;
+  align-items: center;
+  padding: var(--space-xs);
+  margin-right: var(--space-lg);
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  opacity: 0;
+  transition: all var(--transition-fast);
+}
+
+.deleteBtn:hover {
+  color: var(--error);
+  background: var(--bg-hover);
 }
 
 .empty {
