@@ -1,22 +1,19 @@
 import asyncio
-import os
-from pathlib import Path
 
-WORKSPACE_DIR = Path(os.getenv("WORKSPACE_DIR", "/workspace"))
+from app.config import WORKSPACE_DIR
+from app.services.path_utils import resolve_workspace_path, ensure_suffix
 
 
 async def compile_latex(relative_path: str) -> dict:
-    """Compile a .tex file using Tectonic and return the result."""
-    file_path = (WORKSPACE_DIR / relative_path).resolve()
-
-    if not str(file_path).startswith(str(WORKSPACE_DIR)):
-        return {"success": False, "error": "Path traversal not allowed"}
+    """Compila um arquivo .tex usando Tectonic e retorna o resultado."""
+    try:
+        file_path = resolve_workspace_path(relative_path)
+        ensure_suffix(file_path, ".tex")
+    except ValueError as e:
+        return {"success": False, "error": str(e)}
 
     if not file_path.exists():
         return {"success": False, "error": f"File not found: {relative_path}"}
-
-    if not file_path.suffix == ".tex":
-        return {"success": False, "error": "Only .tex files can be compiled"}
 
     working_dir = file_path.parent
     pdf_name = file_path.stem + ".pdf"
