@@ -48,12 +48,12 @@ O usuário seleciona uma pasta local, edita arquivos `.tex`, compila e visualiza
 
 ## Qualidade
 
-- [x] SOLID: single responsibility (useEditor hook, css modules por componente, config centralizado)
-- [x] DRY: WORKSPACE_DIR, path traversal check e API_URL em fonte única
-- [x] KISS: page.tsx de 177 → 65 linhas, componentes simples e focados
-- [x] Single Source of Truth: tipos em @/types, config em config.py e config.ts, tokens em :root
-- [x] 41 testes backend (pytest): path_utils, fileManager, api files, api compile, config
-- [ ] Testes frontend (vitest)
+- [x] SOLID: single responsibility (useEditor hook desacoplado de CSS, componentes puros, config centralizado)
+- [x] DRY: WORKSPACE_DIR via config module (não import direto), path traversal em path_utils, API_URL em config.ts
+- [x] KISS: page.tsx de 177 → 70 linhas, status mapping via lookup tables
+- [x] Single Source of Truth: tipos em @/types, config em config.py e config.ts, design tokens completos em :root (tipografia, espaçamento, bordas, transições, ícones), CSS modules por componente usando apenas tokens
+- [x] 49 testes backend (pytest): path_utils, fileManager, compiler (com mock do Tectonic), api files, api compile, config
+- [x] 44 testes frontend (vitest): api client, tipos, Toolbar (13), FileExplorer (9), PdfViewer (6)
 
 ## Estrutura do Monorepo
 
