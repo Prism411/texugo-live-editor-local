@@ -1,7 +1,10 @@
 "use client";
 
-import { Folder, FolderOpen, Trash2, Clock } from "lucide-react";
-import type { RecentProject } from "@/types";
+import { useEffect, useState } from "react";
+import { Folder, FolderOpen, Trash2, Clock, FileText } from "lucide-react";
+import TexugoIcon from "./TexugoIcon";
+import { fetchTemplates } from "@/lib/api";
+import type { RecentProject, Template } from "@/types";
 import styles from "./ProjectList.module.css";
 
 interface ProjectListProps {
@@ -9,6 +12,7 @@ interface ProjectListProps {
   onOpenProject: (path: string) => void;
   onBrowse: () => void;
   onRemoveRecent: (path: string) => void;
+  onUseTemplate?: (templateId: string) => void;
 }
 
 function formatDate(iso: string): string {
@@ -27,10 +31,18 @@ export default function ProjectList({
   onOpenProject,
   onBrowse,
   onRemoveRecent,
+  onUseTemplate,
 }: ProjectListProps) {
+  const [templates, setTemplates] = useState<Template[]>([]);
+
+  useEffect(() => {
+    fetchTemplates().then(setTemplates).catch(() => {});
+  }, []);
+
   return (
     <div className={styles.container}>
       <div className={styles.hero}>
+        <TexugoIcon size={64} />
         <h1 className={styles.title}>texugo</h1>
         <p className={styles.subtitle}>editor LaTeX local</p>
       </div>
@@ -40,9 +52,30 @@ export default function ProjectList({
         abrir pasta...
       </button>
 
+      {templates.length > 0 && (
+        <div className={styles.templatesSection}>
+          <h2 className={styles.sectionTitle}>
+            <FileText size={14} />
+            templates
+          </h2>
+          <div className={styles.templateGrid}>
+            {templates.map((t) => (
+              <button
+                key={t.id}
+                className={styles.templateCard}
+                onClick={() => onUseTemplate?.(t.id)}
+              >
+                <span className={styles.templateName}>{t.name}</span>
+                <span className={styles.templateDesc}>{t.description}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {recentProjects.length > 0 && (
         <div className={styles.recentSection}>
-          <h2 className={styles.recentTitle}>
+          <h2 className={styles.sectionTitle}>
             <Clock size={14} />
             projetos recentes
           </h2>
