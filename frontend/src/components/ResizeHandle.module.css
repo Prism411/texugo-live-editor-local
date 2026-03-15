@@ -1,0 +1,23 @@
+.horizontal {
+  width: var(--space-xs);
+  background: transparent;
+  cursor: col-resize;
+  transition: background var(--transition-fast);
+}
+
+.horizontal:hover,
+.horizontal[data-resize-handle-active] {
+  background: var(--accent);
+}
+
+.vertical {
+  height: var(--space-xs);
+  background: transparent;
+  cursor: row-resize;
+  transition: background var(--transition-fast);
+}
+
+.vertical:hover,
+.vertical[data-resize-handle-active] {
+  background: var(--accent);
+}
