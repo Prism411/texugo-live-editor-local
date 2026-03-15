@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { X, RotateCcw } from "lucide-react";
 import type { Preferences, CompileMode, SyntaxColors, EditorTheme } from "@/types";
 import styles from "./SettingsPanel.module.css";
 
@@ -9,6 +9,7 @@ interface SettingsPanelProps {
   onUpdatePref: <K extends keyof Preferences>(key: K, value: Preferences[K]) => void;
   onUpdateSyntaxColor: (token: keyof SyntaxColors, color: string) => void;
   onUpdateThemeColor: (token: keyof EditorTheme, color: string) => void;
+  onResetDefaults: () => void;
   onClose: () => void;
 }
 
@@ -59,6 +60,7 @@ export default function SettingsPanel({
   onUpdatePref,
   onUpdateSyntaxColor,
   onUpdateThemeColor,
+  onResetDefaults,
   onClose,
 }: SettingsPanelProps) {
   return (
@@ -66,9 +68,14 @@ export default function SettingsPanel({
       <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
         <div className={styles.header}>
           <span>configurações</span>
-          <button className={styles.closeBtn} onClick={onClose}>
-            <X size={16} />
-          </button>
+          <div style={{ display: "flex", gap: "8px" }}>
+            <button className={styles.closeBtn} onClick={onResetDefaults} title="restaurar padrões">
+              <RotateCcw size={14} />
+            </button>
+            <button className={styles.closeBtn} onClick={onClose}>
+              <X size={16} />
+            </button>
+          </div>
         </div>
 
         <div className={styles.content}>

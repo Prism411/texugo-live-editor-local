@@ -83,5 +83,17 @@ export function usePreferences() {
     document.documentElement.style.setProperty(`--border`, t.border);
   }, [loaded, prefs.editorTheme]);
 
-  return { prefs, loaded, updatePref, updateSyntaxColor, updateThemeColor };
+  const resetDefaults = useCallback(async () => {
+    setPrefs(DEFAULTS);
+    await apiUpdatePreferences(DEFAULTS);
+    // reaplicar tema
+    const t = DEFAULTS.editorTheme;
+    document.documentElement.style.setProperty("--bg-primary", t.background);
+    document.documentElement.style.setProperty("--text-primary", t.foreground);
+    document.documentElement.style.setProperty("--accent", t.accent);
+    document.documentElement.style.setProperty("--bg-secondary", t.sidebar);
+    document.documentElement.style.setProperty("--border", t.border);
+  }, []);
+
+  return { prefs, loaded, updatePref, updateSyntaxColor, updateThemeColor, resetDefaults };
 }

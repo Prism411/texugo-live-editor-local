@@ -9,7 +9,8 @@ import { searchKeymap, highlightSelectionMatches } from "@codemirror/search";
 import { autocompletion, closeBrackets } from "@codemirror/autocomplete";
 import { latex } from "codemirror-lang-latex";
 import { oneDark } from "@codemirror/theme-one-dark";
-import { latexHighlight } from "@/lib/latex-highlight";
+import { createLatexHighlight } from "@/lib/latex-highlight";
+import type { SyntaxColors } from "@/types";
 import styles from "./Editor.module.css";
 
 interface EditorProps {
@@ -17,9 +18,11 @@ interface EditorProps {
   onChange: (content: string) => void;
   onSave: () => void;
   fontSize?: number;
+  syntaxColors?: SyntaxColors;
 }
 
 const fontSizeCompartment = new Compartment();
+const highlightCompartment = new Compartment();
 
 function fontSizeTheme(size: number) {
   return EditorView.theme({
@@ -27,7 +30,14 @@ function fontSizeTheme(size: number) {
   });
 }
 
-export default function Editor({ content, onChange, onSave, fontSize = 14 }: EditorProps) {
+const DEFAULT_COLORS: SyntaxColors = {
+  command: "#cba6f7", bold: "#fab387", italic: "#f5c2e7",
+  heading: "#f38ba8", comment: "#6c7086", math: "#94e2d5",
+  bracket: "#9399b2", environment: "#f9e2af", string: "#a6e3a1",
+  number: "#fab387",
+};
+
+export default function Editor({ content, onChange, onSave, fontSize = 14, syntaxColors }: EditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
@@ -36,22 +46,12 @@ export default function Editor({ content, onChange, onSave, fontSize = 14 }: Edi
   onChangeRef.current = onChange;
   onSaveRef.current = onSave;
 
+  const colors = syntaxColors || DEFAULT_COLORS;
+
   const saveKeymap = useCallback(() => {
     return keymap.of([
-      {
-        key: "Mod-s",
-        run: () => {
-          onSaveRef.current();
-          return true;
-        },
-      },
-      {
-        key: "Mod-Enter",
-        run: () => {
-          onSaveRef.current();
-          return true;
-        },
-      },
+      { key: "Mod-s", run: () => { onSaveRef.current(); return true; } },
+      { key: "Mod-Enter", run: () => { onSaveRef.current(); return true; } },
     ]);
   }, []);
 
@@ -73,7 +73,7 @@ export default function Editor({ content, onChange, onSave, fontSize = 14 }: Edi
         syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
         latex(),
         oneDark,
-        latexHighlight,
+        highlightCompartment.of(createLatexHighlight(colors)),
         fontSizeCompartment.of(fontSizeTheme(fontSize)),
         keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
         saveKeymap(),
@@ -89,20 +89,22 @@ export default function Editor({ content, onChange, onSave, fontSize = 14 }: Edi
       ],
     });
 
-    const view = new EditorView({
-      state,
-      parent: containerRef.current,
-    });
-
+    const view = new EditorView({ state, parent: containerRef.current });
     viewRef.current = view;
-
-    return () => {
-      view.destroy();
-    };
+    return () => { view.destroy(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // atualizar fontSize dinamicamente via compartment
+  // atualizar cores dinamicamente
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    view.dispatch({
+      effects: highlightCompartment.reconfigure(createLatexHighlight(colors)),
+    });
+  }, [colors]);
+
+  // atualizar fontSize
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
@@ -111,18 +113,14 @@ export default function Editor({ content, onChange, onSave, fontSize = 14 }: Edi
     });
   }, [fontSize]);
 
+  // atualizar conteúdo
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
-
     const currentContent = view.state.doc.toString();
     if (currentContent !== content) {
       view.dispatch({
-        changes: {
-          from: 0,
-          to: currentContent.length,
-          insert: content,
-        },
+        changes: { from: 0, to: currentContent.length, insert: content },
       });
     }
   }, [content]);

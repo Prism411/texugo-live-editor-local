@@ -36,7 +36,7 @@ const STATUS_STYLES: Record<EditorStatus, string> = {
 
 export default function HomePage() {
   const ws = useWorkspace();
-  const { prefs, updatePref, updateSyntaxColor, updateThemeColor } = usePreferences();
+  const { prefs, updatePref, updateSyntaxColor, updateThemeColor, resetDefaults } = usePreferences();
   const editor = useEditor({
     compileMode: prefs.compileMode,
     autoCompileDelay: prefs.autoCompileDelay,
@@ -123,6 +123,7 @@ export default function HomePage() {
               onChange={editor.setContent}
               onSave={editor.handleSave}
               fontSize={prefs.fontSize}
+              syntaxColors={prefs.syntaxColors}
             />
           ) : (
             <div className={styles.placeholder}>
@@ -199,6 +200,7 @@ export default function HomePage() {
           onUpdatePref={updatePref}
           onUpdateSyntaxColor={updateSyntaxColor}
           onUpdateThemeColor={updateThemeColor}
+          onResetDefaults={resetDefaults}
           onClose={() => setSettingsOpen(false)}
         />
       )}
