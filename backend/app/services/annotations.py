@@ -98,7 +98,9 @@ def get_annotations(file_path: str | None = None) -> list[dict]:
     return annotations
 
 
-def add_annotation(file_path: str, line: int | None, text: str, user_id: str) -> dict:
+def add_annotation(file_path: str, line: int | None, text: str, user_id: str,
+                   line_end: int | None = None, char_from: int | None = None,
+                   char_to: int | None = None, selected_text: str | None = None) -> dict:
     annotations = _load_annotations()
     users = _load_users()
     user = users.get(user_id, {"name": "desconhecido", "id": user_id})
@@ -107,7 +109,11 @@ def add_annotation(file_path: str, line: int | None, text: str, user_id: str) ->
         "id": hashlib.sha256(f"{file_path}{line}{text}{datetime.now().isoformat()}".encode()).hexdigest()[:10],
         "file": file_path,
         "line": line,
+        "line_end": line_end,
+        "char_from": char_from,
+        "char_to": char_to,
         "text": text,
+        "selected_text": selected_text,
         "author": {"id": user["id"], "name": user["name"]},
         "created": datetime.now(timezone.utc).isoformat(),
         "resolved": False,

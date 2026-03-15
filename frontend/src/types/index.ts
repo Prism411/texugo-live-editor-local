@@ -111,7 +111,11 @@ export interface Annotation {
   id: string;
   file: string;
   line: number | null;
+  line_end: number | null;
+  char_from: number | null;
+  char_to: number | null;
   text: string;
+  selected_text: string | null;
   author: { id: string; name: string };
   created: string;
   resolved: boolean;

@@ -20,7 +20,11 @@ class UserRequest(BaseModel):
 class AnnotationRequest(BaseModel):
     file: str
     line: int | None = None
+    line_end: int | None = None
+    char_from: int | None = None
+    char_to: int | None = None
     text: str
+    selected_text: str | None = None
     user_id: str
 
 
@@ -54,7 +58,10 @@ async def list_annotations(file: str | None = None):
 @router.post("/")
 async def create_annotation(body: AnnotationRequest):
     """Cria uma nova anotação em um arquivo."""
-    annotation = add_annotation(body.file, body.line, body.text, body.user_id)
+    annotation = add_annotation(
+        body.file, body.line, body.text, body.user_id,
+        body.line_end, body.char_from, body.char_to, body.selected_text,
+    )
     return annotation
 
 

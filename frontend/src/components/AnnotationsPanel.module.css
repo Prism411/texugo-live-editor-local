@@ -123,6 +123,16 @@
   display: block;
 }
 
+.selectedQuote {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+  font-style: italic;
+  border-left: 2px solid var(--warning);
+  padding-left: var(--space-sm);
+  margin: var(--space-xs) 0;
+  line-height: 1.3;
+}
+
 .text {
   font-size: var(--font-size-sm);
   color: var(--text-primary);

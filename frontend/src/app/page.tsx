@@ -162,9 +162,15 @@ export default function HomePage() {
             annotations={ann.annotations}
             currentFile={editor.activeFile}
             pendingSelection={pendingSelection}
-            onAdd={(comment, line, selectedText) => {
-              if (editor.activeFile) {
-                ann.addAnnotation(editor.activeFile, `${comment}\n---\n"${selectedText.slice(0, 200)}"`, line);
+            onAdd={(comment, selection) => {
+              if (editor.activeFile && selection) {
+                ann.addAnnotation(editor.activeFile, comment, {
+                  line: selection.lineFrom,
+                  lineEnd: selection.lineTo,
+                  charFrom: selection.from,
+                  charTo: selection.to,
+                  selectedText: selection.text,
+                });
               }
             }}
             onResolve={ann.resolve}

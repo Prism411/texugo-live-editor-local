@@ -10,7 +10,7 @@ interface AnnotationsPanelProps {
   annotations: Annotation[];
   currentFile: string | null;
   pendingSelection: TextSelection | null;
-  onAdd: (text: string, line: number, selectedText: string) => void;
+  onAdd: (text: string, selection: TextSelection | null) => void;
   onResolve: (id: string) => void;
   onDelete: (id: string) => void;
   onClearSelection: () => void;
@@ -51,7 +51,7 @@ export default function AnnotationsPanel({
 
   const handleSubmit = () => {
     if (!commentText.trim() || !pendingSelection) return;
-    onAdd(commentText.trim(), pendingSelection.lineFrom, pendingSelection.text);
+    onAdd(commentText.trim(), pendingSelection);
     setCommentText("");
     onClearSelection();
   };
@@ -102,7 +102,14 @@ export default function AnnotationsPanel({
               <span className={styles.author}>{a.author.name}</span>
               <span className={styles.time}>{timeAgo(a.created)}</span>
             </div>
-            {a.line && <span className={styles.line}>linha {a.line}</span>}
+            {a.line && (
+              <span className={styles.line}>
+                linha{a.line_end && a.line_end !== a.line ? `s ${a.line}-${a.line_end}` : ` ${a.line}`}
+              </span>
+            )}
+            {a.selected_text && (
+              <p className={styles.selectedQuote}>"{a.selected_text.slice(0, 100)}{a.selected_text.length > 100 ? "..." : ""}"</p>
+            )}
             <p className={styles.text}>{a.text}</p>
             <div className={styles.actions}>
               <button onClick={() => onResolve(a.id)} title="resolver"><Check size={12} /></button>

@@ -60,29 +60,55 @@ const DEFAULT_COLORS: SyntaxColors = {
 
 function buildAnnotationDecorations(doc: string, annotations: Annotation[]): DecorationSet {
   const builder = new RangeSetBuilder<Decoration>();
-  const sorted = annotations
-    .filter((a) => a.line && !a.resolved)
-    .sort((a, b) => (a.line || 0) - (b.line || 0));
+  const active = annotations.filter((a) => !a.resolved);
 
-  const lines = doc.split("\n");
-  for (const ann of sorted) {
-    if (!ann.line) continue;
-    const lineNum = Math.min(ann.line, lines.length);
-    let pos = 0;
-    for (let i = 1; i < lineNum; i++) {
-      pos = doc.indexOf("\n", pos) + 1;
-    }
-    const lineEnd = doc.indexOf("\n", pos);
-    const end = lineEnd === -1 ? doc.length : lineEnd;
-    if (pos < end) {
-      const tooltip = `${ann.author.name}: ${ann.text.split("\n")[0]}`;
-      const mark = Decoration.mark({
-        class: "cm-annotation-highlight",
-        attributes: { title: tooltip },
-      });
-      builder.add(pos, end, mark);
+  // ordenar por posição para o RangeSetBuilder
+  const ranges: { from: number; to: number; tooltip: string }[] = [];
+
+  for (const ann of active) {
+    const tooltip = `💬 ${ann.author.name}: ${ann.text}`;
+    const selectedInfo = ann.selected_text ? `\n"${ann.selected_text.slice(0, 80)}"` : "";
+
+    if (ann.char_from != null && ann.char_to != null && ann.char_from < doc.length) {
+      // range exato de caracteres
+      const to = Math.min(ann.char_to, doc.length);
+      if (ann.char_from < to) {
+        ranges.push({ from: ann.char_from, to, tooltip: tooltip + selectedInfo });
+      }
+    } else if (ann.line) {
+      // fallback: marcar todas as linhas de line até line_end
+      const lineEnd = ann.line_end || ann.line;
+      const lines = doc.split("\n");
+      const startLine = Math.min(ann.line, lines.length);
+      const endLine = Math.min(lineEnd, lines.length);
+
+      let pos = 0;
+      for (let i = 1; i < startLine; i++) pos = doc.indexOf("\n", pos) + 1;
+      const from = pos;
+
+      pos = from;
+      for (let i = startLine; i <= endLine; i++) {
+        const nl = doc.indexOf("\n", pos);
+        pos = nl === -1 ? doc.length : nl + 1;
+      }
+      const to = pos > 0 && doc[pos - 1] === "\n" ? pos - 1 : pos;
+
+      if (from < to) {
+        ranges.push({ from, to, tooltip: tooltip + selectedInfo });
+      }
     }
   }
+
+  // ordenar por posição (obrigatório para RangeSetBuilder)
+  ranges.sort((a, b) => a.from - b.from || a.to - b.to);
+
+  for (const r of ranges) {
+    builder.add(r.from, r.to, Decoration.mark({
+      class: "cm-annotation-highlight",
+      attributes: { title: r.tooltip },
+    }));
+  }
+
   return builder.finish();
 }
 

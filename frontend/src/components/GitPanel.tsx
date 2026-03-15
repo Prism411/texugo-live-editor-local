@@ -81,11 +81,12 @@ export default function GitPanel({ onLog }: GitPanelProps) {
           <span>git</span>
         </div>
         <div className={styles.empty}>
-          <p>nenhum repositório git</p>
+          <p>nenhum repositório git nesta pasta</p>
           <button className={styles.initBtn} onClick={() => run("git init", gitInit)} disabled={loading}>
             <Plus size={14} />
-            inicializar repositório
+            {loading ? "inicializando..." : "inicializar repositório"}
           </button>
+          <p className={styles.emptyHint}>cria um repositório git para controle de versão</p>
         </div>
       </div>
     );

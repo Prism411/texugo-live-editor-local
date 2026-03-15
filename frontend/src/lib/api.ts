@@ -144,12 +144,17 @@ export async function createAnnotation(
   file: string,
   text: string,
   userId: string,
-  line?: number | null,
+  opts?: { line?: number; lineEnd?: number; charFrom?: number; charTo?: number; selectedText?: string },
 ): Promise<Annotation> {
   const res = await fetch(`${API_URL}/api/annotations`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ file, text, user_id: userId, line }),
+    body: JSON.stringify({
+      file, text, user_id: userId,
+      line: opts?.line, line_end: opts?.lineEnd,
+      char_from: opts?.charFrom, char_to: opts?.charTo,
+      selected_text: opts?.selectedText,
+    }),
   });
   if (!res.ok) throw new Error("Failed to create annotation");
   return res.json();

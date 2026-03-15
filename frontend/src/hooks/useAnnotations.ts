@@ -32,9 +32,12 @@ export function useAnnotations() {
     loadAnnotations();
   }, [loadAnnotations]);
 
-  const addAnnotation = useCallback(async (file: string, text: string, line?: number) => {
+  const addAnnotation = useCallback(async (
+    file: string, text: string,
+    opts?: { line?: number; lineEnd?: number; charFrom?: number; charTo?: number; selectedText?: string },
+  ) => {
     if (!user) return;
-    await createAnnotation(file, text, user.id, line);
+    await createAnnotation(file, text, user.id, opts);
     loadAnnotations();
   }, [user, loadAnnotations]);
 
