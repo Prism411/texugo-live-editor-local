@@ -26,6 +26,12 @@
   margin-top: var(--space-md);
 }
 
+.heroActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
 .openBtn {
   display: flex;
   align-items: center;
@@ -44,6 +50,23 @@
 
 .openBtn:hover {
   background: var(--accent-hover);
+}
+
+.settingsBtn {
+  display: flex;
+  align-items: center;
+  padding: var(--space-lg);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--transition-normal);
+}
+
+.settingsBtn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .templatesSection {

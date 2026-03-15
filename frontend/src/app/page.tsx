@@ -87,6 +87,7 @@ export default function HomePage() {
           onBrowse={() => ws.startBrowse(prefs.defaultWorkspace || undefined)}
           onRemoveRecent={ws.removeRecent}
           onUseTemplate={(id) => ws.startBrowseForTemplate(id)}
+          onOpenSettings={() => setSettingsOpen(true)}
         />
         {ws.isBrowsing && ws.browseResult && (
           <FolderBrowser
@@ -95,6 +96,16 @@ export default function HomePage() {
             onSelect={handleOpenProject}
             onClose={ws.closeBrowse}
             title="selecionar pasta"
+          />
+        )}
+        {settingsOpen && (
+          <SettingsPanel
+            prefs={prefs}
+            onUpdatePref={updatePref}
+            onUpdateSyntaxColor={updateSyntaxColor}
+            onUpdateThemeColor={updateThemeColor}
+            onResetDefaults={resetDefaults}
+            onClose={() => setSettingsOpen(false)}
           />
         )}
       </div>

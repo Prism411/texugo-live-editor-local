@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Folder, FolderOpen, Trash2, Clock, FileText } from "lucide-react";
+import { Folder, FolderOpen, Trash2, Clock, FileText, Settings } from "lucide-react";
 import TexugoIcon from "./TexugoIcon";
 import { fetchTemplates } from "@/lib/api";
 import type { RecentProject, Template } from "@/types";
@@ -13,6 +13,7 @@ interface ProjectListProps {
   onBrowse: () => void;
   onRemoveRecent: (path: string) => void;
   onUseTemplate?: (templateId: string) => void;
+  onOpenSettings?: () => void;
 }
 
 function formatDate(iso: string): string {
@@ -32,6 +33,7 @@ export default function ProjectList({
   onBrowse,
   onRemoveRecent,
   onUseTemplate,
+  onOpenSettings,
 }: ProjectListProps) {
   const [templates, setTemplates] = useState<Template[]>([]);
 
@@ -47,10 +49,15 @@ export default function ProjectList({
         <p className={styles.subtitle}>editor LaTeX local</p>
       </div>
 
-      <button className={styles.openBtn} onClick={onBrowse}>
-        <FolderOpen size={18} />
-        abrir pasta...
-      </button>
+      <div className={styles.heroActions}>
+        <button className={styles.openBtn} onClick={onBrowse}>
+          <FolderOpen size={18} />
+          abrir pasta...
+        </button>
+        <button className={styles.settingsBtn} onClick={onOpenSettings} title="configurações globais">
+          <Settings size={18} />
+        </button>
+      </div>
 
       {templates.length > 0 && (
         <div className={styles.templatesSection}>
