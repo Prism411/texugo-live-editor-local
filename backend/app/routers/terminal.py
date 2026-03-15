@@ -10,12 +10,12 @@ router = APIRouter()
 
 
 def _setup_claude() -> None:
-    """Cria symlink 'claude' para o binário versionado."""
-    versions_dir = "/root/.local/share/claude/versions"
-    link = os.path.join(versions_dir, "claude")
+    """Cria symlink 'claude' em /usr/local/bin apontando para o binário montado."""
+    link = "/usr/local/bin/claude"
     if os.path.exists(link):
         return
-    binaries = [f for f in glob.glob(f"{versions_dir}/*") if not os.path.islink(f)]
+    versions_dir = "/root/.local/share/claude/versions"
+    binaries = [f for f in glob.glob(f"{versions_dir}/*") if os.path.isfile(f) and not os.path.islink(f)]
     if binaries:
         try:
             os.symlink(binaries[0], link)
