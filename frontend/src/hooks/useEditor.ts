@@ -22,6 +22,7 @@ export interface EditorState {
   hasUnsavedChanges: boolean;
   status: EditorStatus;
   externalChange: string | null;
+  externalFlash: boolean;
 }
 
 export interface EditorActions {

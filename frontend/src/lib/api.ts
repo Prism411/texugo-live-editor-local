@@ -210,6 +210,9 @@ async function gitPost(endpoint: string, body?: object): Promise<{ success: bool
     headers: { "Content-Type": "application/json" },
     body: body ? JSON.stringify(body) : undefined,
   });
+  if (!res.ok) {
+    return { success: false, stdout: "", stderr: `HTTP ${res.status}` };
+  }
   return res.json();
 }
 
@@ -234,12 +237,6 @@ export async function gitPull(remote = "origin", branch = "") {
 
 export async function gitLog(count = 20): Promise<{ commits: GitCommit[] }> {
   const res = await fetch(`${API_URL}/api/git/log?count=${count}`);
-  return res.json();
-}
-
-export async function gitDiff(file?: string): Promise<{ success: boolean; stdout: string }> {
-  const url = file ? `${API_URL}/api/git/diff?file=${encodeURIComponent(file)}` : `${API_URL}/api/git/diff`;
-  const res = await fetch(url);
   return res.json();
 }
 

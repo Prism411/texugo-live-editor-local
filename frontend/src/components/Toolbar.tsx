@@ -9,7 +9,6 @@ interface ToolbarProps {
   activeFile: string | null;
   isCompiling: boolean;
   hasUnsavedChanges: boolean;
-  pdfUrl: string | null;
   projectName?: string;
   onCompile: () => void;
   onSave: () => void;

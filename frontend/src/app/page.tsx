@@ -176,7 +176,6 @@ export default function HomePage() {
         activeFile={editor.activeFile}
         isCompiling={editor.isCompiling}
         hasUnsavedChanges={editor.hasUnsavedChanges}
-        pdfUrl={editor.pdfUrl}
         projectName={ws.workspace?.name}
         onCompile={editor.handleCompile}
         onSave={editor.handleSave}
@@ -391,14 +390,7 @@ export default function HomePage() {
       ))}
 
       {settingsOpen && (
-        <SettingsPanel
-          prefs={prefs}
-          onUpdatePref={updatePref}
-          onUpdateSyntaxColor={updateSyntaxColor}
-          onUpdateThemeColor={updateThemeColor}
-          onResetDefaults={resetDefaults}
-          onClose={() => setSettingsOpen(false)}
-        />
+        <SettingsPanel {...settingsPanelProps} />
       )}
     </div>
   );
