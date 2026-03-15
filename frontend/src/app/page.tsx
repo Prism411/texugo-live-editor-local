@@ -48,6 +48,7 @@ export default function HomePage() {
   const ann = useAnnotations();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [gitVisible, setGitVisible] = useState(false);
+  const [browsingForSettings, setBrowsingForSettings] = useState(false);
   const [pendingSelection, setPendingSelection] = useState<TextSelection | null>(null);
   const [popupPos, setPopupPos] = useState<{ top: number; left: number } | null>(null);
   const [viewingAnnotationId, setViewingAnnotationId] = useState<string | null>(null);
@@ -69,6 +70,19 @@ export default function HomePage() {
       ? styles.statusCompiling
       : STATUS_STYLES[editor.status];
 
+  const settingsPanelProps = {
+    prefs,
+    onUpdatePref: updatePref,
+    onUpdateSyntaxColor: updateSyntaxColor,
+    onUpdateThemeColor: updateThemeColor,
+    onResetDefaults: resetDefaults,
+    onBrowseDefaultWorkspace: () => {
+      setBrowsingForSettings(true);
+      ws.startBrowse(prefs.defaultWorkspace || undefined);
+    },
+    onClose: () => setSettingsOpen(false),
+  };
+
   const handleOpenProject = async (path: string) => {
     await ws.openProject(path);
     await editor.loadTree();
@@ -89,7 +103,7 @@ export default function HomePage() {
           onUseTemplate={(id) => ws.startBrowseForTemplate(id)}
           onOpenSettings={() => setSettingsOpen(true)}
         />
-        {ws.isBrowsing && ws.browseResult && (
+        {ws.isBrowsing && ws.browseResult && !browsingForSettings && (
           <FolderBrowser
             browseResult={ws.browseResult}
             onNavigate={(path) => ws.startBrowse(path)}
@@ -98,15 +112,21 @@ export default function HomePage() {
             title="selecionar pasta"
           />
         )}
-        {settingsOpen && (
-          <SettingsPanel
-            prefs={prefs}
-            onUpdatePref={updatePref}
-            onUpdateSyntaxColor={updateSyntaxColor}
-            onUpdateThemeColor={updateThemeColor}
-            onResetDefaults={resetDefaults}
-            onClose={() => setSettingsOpen(false)}
+        {ws.isBrowsing && ws.browseResult && browsingForSettings && (
+          <FolderBrowser
+            browseResult={ws.browseResult}
+            onNavigate={(path) => ws.startBrowse(path)}
+            onSelect={(path) => {
+              updatePref("defaultWorkspace", path);
+              ws.closeBrowse();
+              setBrowsingForSettings(false);
+            }}
+            onClose={() => { ws.closeBrowse(); setBrowsingForSettings(false); }}
+            title="selecionar pasta padrão de projetos"
           />
+        )}
+        {settingsOpen && (
+          <SettingsPanel {...settingsPanelProps} />
         )}
       </div>
     );

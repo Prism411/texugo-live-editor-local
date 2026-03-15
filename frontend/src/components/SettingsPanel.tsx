@@ -1,6 +1,6 @@
 "use client";
 
-import { X, RotateCcw } from "lucide-react";
+import { X, RotateCcw, FolderOpen } from "lucide-react";
 import type { Preferences, CompileMode, SyntaxColors, EditorTheme } from "@/types";
 import styles from "./SettingsPanel.module.css";
 
@@ -10,6 +10,7 @@ interface SettingsPanelProps {
   onUpdateSyntaxColor: (token: keyof SyntaxColors, color: string) => void;
   onUpdateThemeColor: (token: keyof EditorTheme, color: string) => void;
   onResetDefaults: () => void;
+  onBrowseDefaultWorkspace: () => void;
   onClose: () => void;
 }
 
@@ -61,6 +62,7 @@ export default function SettingsPanel({
   onUpdateSyntaxColor,
   onUpdateThemeColor,
   onResetDefaults,
+  onBrowseDefaultWorkspace,
   onClose,
 }: SettingsPanelProps) {
   return (
@@ -94,13 +96,15 @@ export default function SettingsPanel({
             </div>
             <div className={styles.field}>
               <label className={styles.label}>pasta padrão de projetos</label>
-              <input
-                type="text"
-                value={prefs.defaultWorkspace}
-                onChange={(e) => onUpdatePref("defaultWorkspace", e.target.value)}
-                placeholder="/home/usuario/projetos"
-                className={styles.textInput}
-              />
+              <div className={styles.browseRow}>
+                <span className={styles.pathDisplay}>
+                  {prefs.defaultWorkspace || "nenhuma pasta selecionada"}
+                </span>
+                <button className={styles.browseBtn} onClick={onBrowseDefaultWorkspace}>
+                  <FolderOpen size={14} />
+                  selecionar
+                </button>
+              </div>
             </div>
           </div>
 
