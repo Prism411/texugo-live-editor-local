@@ -9,23 +9,31 @@ from app import config
 router = APIRouter()
 
 
-def _find_claude_binary() -> str:
-    """Encontra o binário do claude code montado via volume."""
+def _setup_claude() -> None:
+    """Cria symlink 'claude' para o binário versionado."""
     versions_dir = "/root/.local/share/claude/versions"
-    binaries = glob.glob(f"{versions_dir}/*")
+    link = os.path.join(versions_dir, "claude")
+    if os.path.exists(link):
+        return
+    binaries = [f for f in glob.glob(f"{versions_dir}/*") if not os.path.islink(f)]
     if binaries:
-        return binaries[0]
-    return ""
+        try:
+            os.symlink(binaries[0], link)
+        except OSError:
+            pass
+
+
+_setup_claude()
 
 
 def _build_env() -> dict:
     """Constrói environment com paths para claude, git, tectonic."""
-    claude_bin = _find_claude_binary()
-    claude_dir = os.path.dirname(claude_bin) if claude_bin else ""
-
-    path_parts = ["/usr/local/bin", "/usr/bin", "/bin"]
-    if claude_dir:
-        path_parts.insert(0, claude_dir)
+    path_parts = [
+        "/root/.local/share/claude/versions",
+        "/usr/local/bin",
+        "/usr/bin",
+        "/bin",
+    ]
 
     return {
         "TERM": "xterm-256color",
