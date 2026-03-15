@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { GitBranch, Upload, Download, Plus, RefreshCw } from "lucide-react";
+import { GitBranch, Upload, Download, Plus, RefreshCw, GitCommit as GitCommitIcon, Archive, ChevronDown } from "lucide-react";
 import {
   gitStatus,
   gitInit,
@@ -9,6 +9,10 @@ import {
   gitPush,
   gitPull,
   gitLog,
+  gitBranches,
+  gitCheckout,
+  gitCreateBranch,
+  gitStash,
 } from "@/lib/api";
 import type { GitStatus, GitCommit } from "@/types";
 import styles from "./GitPanel.module.css";
@@ -20,7 +24,12 @@ interface GitPanelProps {
 export default function GitPanel({ onLog }: GitPanelProps) {
   const [status, setStatus] = useState<GitStatus>({ is_repo: false });
   const [commits, setCommits] = useState<GitCommit[]>([]);
+  const [branches, setBranches] = useState<string[]>([]);
+  const [currentBranch, setCurrentBranch] = useState("");
   const [commitMsg, setCommitMsg] = useState("");
+  const [newBranchName, setNewBranchName] = useState("");
+  const [showBranches, setShowBranches] = useState(false);
+  const [showNewBranch, setShowNewBranch] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -28,8 +37,10 @@ export default function GitPanel({ onLog }: GitPanelProps) {
       const s = await gitStatus();
       setStatus(s);
       if (s.is_repo) {
-        const log = await gitLog(10);
-        setCommits(log.commits);
+        const [logResult, branchResult] = await Promise.all([gitLog(15), gitBranches()]);
+        setCommits(logResult.commits);
+        setBranches(branchResult.branches);
+        setCurrentBranch(branchResult.current);
       }
     } catch { /* silently fail */ }
   }, []);
@@ -40,10 +51,15 @@ export default function GitPanel({ onLog }: GitPanelProps) {
     setLoading(true);
     try {
       const result = await fn();
-      onLog(`${label}: ${result.stdout || result.stderr}`, !result.success);
+      onLog(
+        result.success
+          ? `✓ ${label}: ${result.stdout || "ok"}`
+          : `✗ ${label}: ${result.stderr || result.stdout || "erro"}`,
+        !result.success
+      );
       refresh();
     } catch {
-      onLog(`${label}: erro de conexão`, true);
+      onLog(`✗ ${label}: erro de conexão`, true);
     } finally {
       setLoading(false);
     }
@@ -58,7 +74,7 @@ export default function GitPanel({ onLog }: GitPanelProps) {
         </div>
         <div className={styles.empty}>
           <p>nenhum repositório git</p>
-          <button className={styles.initBtn} onClick={() => run("git init", gitInit)}>
+          <button className={styles.initBtn} onClick={() => run("git init", gitInit)} disabled={loading}>
             <Plus size={14} />
             inicializar repositório
           </button>
@@ -67,22 +83,71 @@ export default function GitPanel({ onLog }: GitPanelProps) {
     );
   }
 
+  const changedCount = status.changed_files?.length || 0;
+
   return (
     <div className={styles.panel}>
+      {/* header com branch */}
       <div className={styles.header}>
         <GitBranch size={14} />
-        <span>{status.branch || "detached"}</span>
+        <button className={styles.branchBtn} onClick={() => setShowBranches(!showBranches)}>
+          {currentBranch || "detached"}
+          <ChevronDown size={10} />
+        </button>
         <button className={styles.iconBtn} onClick={refresh} title="atualizar" disabled={loading}>
           <RefreshCw size={12} />
         </button>
       </div>
 
+      {/* dropdown de branches */}
+      {showBranches && (
+        <div className={styles.branchList}>
+          {branches.map((b) => (
+            <button
+              key={b}
+              className={`${styles.branchItem} ${b === currentBranch ? styles.branchActive : ""}`}
+              onClick={() => {
+                if (b !== currentBranch) run(`checkout ${b}`, () => gitCheckout(b));
+                setShowBranches(false);
+              }}
+            >
+              {b}
+            </button>
+          ))}
+          <div className={styles.branchDivider} />
+          {showNewBranch ? (
+            <div className={styles.newBranchRow}>
+              <input
+                autoFocus
+                className={styles.branchInput}
+                value={newBranchName}
+                onChange={(e) => setNewBranchName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && newBranchName.trim()) {
+                    run(`branch ${newBranchName}`, () => gitCreateBranch(newBranchName.trim()));
+                    setNewBranchName("");
+                    setShowNewBranch(false);
+                    setShowBranches(false);
+                  }
+                  if (e.key === "Escape") setShowNewBranch(false);
+                }}
+                placeholder="nome da branch..."
+              />
+            </div>
+          ) : (
+            <button className={styles.branchItem} onClick={() => setShowNewBranch(true)}>
+              <Plus size={12} /> nova branch
+            </button>
+          )}
+        </div>
+      )}
+
       {/* changed files */}
-      {status.changed_files && status.changed_files.length > 0 && (
+      {changedCount > 0 && (
         <div className={styles.section}>
-          <div className={styles.sectionTitle}>alterações ({status.changed_files.length})</div>
+          <div className={styles.sectionTitle}>alterações ({changedCount})</div>
           <div className={styles.fileList}>
-            {status.changed_files.map((f) => (
+            {status.changed_files!.map((f) => (
               <div key={f.file} className={styles.fileItem}>
                 <span className={styles.fileStatus}>{f.status}</span>
                 <span className={styles.fileName}>{f.file}</span>
@@ -111,25 +176,29 @@ export default function GitPanel({ onLog }: GitPanelProps) {
           className={styles.commitBtn}
           onClick={() => { run("commit", () => gitCommit(commitMsg)); setCommitMsg(""); }}
           disabled={!commitMsg.trim() || loading}
+          title="commit"
         >
-          commit
+          <GitCommitIcon size={14} />
         </button>
       </div>
 
-      {/* push/pull */}
+      {/* ações */}
       <div className={styles.actions}>
-        <button className={styles.actionBtn} onClick={() => run("push", () => gitPush())} disabled={loading}>
+        <button className={styles.actionBtn} onClick={() => run("push", () => gitPush())} disabled={loading} title="push">
           <Upload size={12} /> push
         </button>
-        <button className={styles.actionBtn} onClick={() => run("pull", () => gitPull())} disabled={loading}>
+        <button className={styles.actionBtn} onClick={() => run("pull", () => gitPull())} disabled={loading} title="pull">
           <Download size={12} /> pull
+        </button>
+        <button className={styles.actionBtn} onClick={() => run("stash", () => gitStash("push"))} disabled={loading} title="stash">
+          <Archive size={12} /> stash
         </button>
       </div>
 
-      {/* commits log */}
+      {/* log */}
       {commits.length > 0 && (
         <div className={styles.section}>
-          <div className={styles.sectionTitle}>commits recentes</div>
+          <div className={styles.sectionTitle}>commits</div>
           <div className={styles.commitList}>
             {commits.map((c) => (
               <div key={c.hash} className={styles.commitItem}>

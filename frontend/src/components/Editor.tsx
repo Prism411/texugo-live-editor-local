@@ -88,18 +88,6 @@ export default function Editor({ content, onChange, onSave, onAnnotate, annotati
     return keymap.of([
       { key: "Mod-s", run: () => { onSaveRef.current(); return true; } },
       { key: "Mod-Enter", run: () => { onSaveRef.current(); return true; } },
-      {
-        key: "Mod-m",
-        run: (view) => {
-          const { from, to } = view.state.selection.main;
-          if (from === to) return false;
-          const text = view.state.sliceDoc(from, to);
-          const lineFrom = view.state.doc.lineAt(from).number;
-          const lineTo = view.state.doc.lineAt(to).number;
-          onAnnotateRef.current?.({ from, to, text, lineFrom, lineTo });
-          return true;
-        },
-      },
     ]);
   }, []);
 
@@ -148,25 +136,73 @@ export default function Editor({ content, onChange, onSave, onAnnotate, annotati
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // context menu para anotar texto selecionado
+  // detectar seleção de texto e mostrar botão de anotar
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
 
-    const handler = (e: MouseEvent) => {
+    const getSelection = (): TextSelection | null => {
       const view = viewRef.current;
-      if (!view) return;
+      if (!view) return null;
       const { from, to } = view.state.selection.main;
-      if (from === to) return; // sem seleção, menu nativo
-      e.preventDefault();
-      const text = view.state.sliceDoc(from, to);
-      const lineFrom = view.state.doc.lineAt(from).number;
-      const lineTo = view.state.doc.lineAt(to).number;
-      onAnnotateRef.current?.({ from, to, text, lineFrom, lineTo });
+      if (from === to) return null;
+      return {
+        from, to,
+        text: view.state.sliceDoc(from, to),
+        lineFrom: view.state.doc.lineAt(from).number,
+        lineTo: view.state.doc.lineAt(to).number,
+      };
     };
 
-    el.addEventListener("contextmenu", handler);
-    return () => el.removeEventListener("contextmenu", handler);
+    // botão flutuante
+    const btn = document.createElement("button");
+    btn.textContent = "💬 anotar";
+    btn.className = "cm-annotate-btn";
+    btn.style.cssText = `
+      position: absolute; z-index: 50; display: none;
+      padding: 4px 10px; font-size: 11px; font-family: inherit;
+      background: #f9e2af; color: #1e1e2e; border: none;
+      border-radius: 4px; cursor: pointer; font-weight: 600;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    `;
+    el.style.position = "relative";
+    el.appendChild(btn);
+
+    btn.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const sel = getSelection();
+      if (sel) onAnnotateRef.current?.(sel);
+      btn.style.display = "none";
+    });
+
+    const onMouseUp = () => {
+      setTimeout(() => {
+        const sel = getSelection();
+        if (!sel) { btn.style.display = "none"; return; }
+        const view = viewRef.current;
+        if (!view) return;
+        const coords = view.coordsAtPos(sel.to);
+        if (coords) {
+          const rect = el.getBoundingClientRect();
+          btn.style.left = `${coords.left - rect.left}px`;
+          btn.style.top = `${coords.top - rect.top - 30}px`;
+          btn.style.display = "block";
+        }
+      }, 10);
+    };
+
+    const onMouseDown = (e: MouseEvent) => {
+      if (e.target !== btn) btn.style.display = "none";
+    };
+
+    el.addEventListener("mouseup", onMouseUp);
+    el.addEventListener("mousedown", onMouseDown);
+    return () => {
+      el.removeEventListener("mouseup", onMouseUp);
+      el.removeEventListener("mousedown", onMouseDown);
+      btn.remove();
+    };
   }, []);
 
   // atualizar cores

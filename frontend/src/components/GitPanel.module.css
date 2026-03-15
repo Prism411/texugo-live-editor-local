@@ -27,6 +27,83 @@
   color: var(--text-secondary);
 }
 
+.branchBtn {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: var(--font-size-xs);
+  font-family: inherit;
+  padding: 2px var(--space-sm);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.branchBtn:hover {
+  border-color: var(--accent);
+}
+
+.branchList {
+  border-bottom: 1px solid var(--border);
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.branchItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  width: 100%;
+  padding: var(--space-xs) var(--space-lg);
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  font-size: var(--font-size-xs);
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: all var(--transition-fast);
+}
+
+.branchItem:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.branchActive {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.branchDivider {
+  height: 1px;
+  background: var(--border);
+  margin: var(--space-xs) 0;
+}
+
+.newBranchRow {
+  padding: var(--space-xs) var(--space-md);
+}
+
+.branchInput {
+  width: 100%;
+  padding: var(--space-xs) var(--space-sm);
+  background: var(--bg-primary);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: var(--font-size-xs);
+  font-family: inherit;
+  outline: none;
+}
+
+.branchInput::placeholder {
+  color: var(--text-muted);
+}
+
 .iconBtn {
   margin-left: auto;
   display: flex;
