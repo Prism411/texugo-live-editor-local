@@ -4,6 +4,9 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Texugo Live Editor",
   description: "Local LaTeX editor with live PDF preview",
+  icons: {
+    icon: "/favicon.svg",
+  },
 };
 
 export default function RootLayout({

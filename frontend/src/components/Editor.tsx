@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useCallback } from "react";
-import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter } from "@codemirror/view";
-import { EditorState, Compartment } from "@codemirror/state";
+import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, Decoration, ViewPlugin, DecorationSet } from "@codemirror/view";
+import { EditorState, Compartment, StateField, StateEffect, RangeSetBuilder } from "@codemirror/state";
 import { defaultKeymap, indentWithTab, history, historyKeymap } from "@codemirror/commands";
 import { syntaxHighlighting, defaultHighlightStyle, bracketMatching, foldGutter } from "@codemirror/language";
 import { searchKeymap, highlightSelectionMatches } from "@codemirror/search";
@@ -10,24 +10,33 @@ import { autocompletion, closeBrackets } from "@codemirror/autocomplete";
 import { latex } from "codemirror-lang-latex";
 import { oneDarkTheme } from "@codemirror/theme-one-dark";
 import { createLatexHighlight } from "@/lib/latex-highlight";
-import type { SyntaxColors } from "@/types";
+import type { SyntaxColors, Annotation } from "@/types";
 import styles from "./Editor.module.css";
+
+export interface TextSelection {
+  from: number;
+  to: number;
+  text: string;
+  lineFrom: number;
+  lineTo: number;
+}
 
 interface EditorProps {
   content: string;
   onChange: (content: string) => void;
   onSave: () => void;
+  onAnnotate?: (selection: TextSelection) => void;
+  annotations?: Annotation[];
   fontSize?: number;
   syntaxColors?: SyntaxColors;
 }
 
 const fontSizeCompartment = new Compartment();
 const highlightCompartment = new Compartment();
+const annotationHighlightsCompartment = new Compartment();
 
 function fontSizeTheme(size: number) {
-  return EditorView.theme({
-    ".cm-scroller": { fontSize: `${size}px` },
-  });
+  return EditorView.theme({ ".cm-scroller": { fontSize: `${size}px` } });
 }
 
 const DEFAULT_COLORS: SyntaxColors = {
@@ -37,14 +46,41 @@ const DEFAULT_COLORS: SyntaxColors = {
   number: "#fab387",
 };
 
-export default function Editor({ content, onChange, onSave, fontSize = 14, syntaxColors }: EditorProps) {
+// decoração para highlights de anotações
+const annotationMark = Decoration.mark({ class: "cm-annotation-highlight" });
+
+function buildAnnotationDecorations(doc: string, annotations: Annotation[]): DecorationSet {
+  const builder = new RangeSetBuilder<Decoration>();
+  const sorted = annotations
+    .filter((a) => a.line && !a.resolved)
+    .sort((a, b) => (a.line || 0) - (b.line || 0));
+
+  for (const ann of sorted) {
+    if (!ann.line) continue;
+    const lineNum = Math.min(ann.line, doc.split("\n").length);
+    let pos = 0;
+    for (let i = 1; i < lineNum; i++) {
+      pos = doc.indexOf("\n", pos) + 1;
+    }
+    const lineEnd = doc.indexOf("\n", pos);
+    const end = lineEnd === -1 ? doc.length : lineEnd;
+    if (pos < end) {
+      builder.add(pos, end, annotationMark);
+    }
+  }
+  return builder.finish();
+}
+
+export default function Editor({ content, onChange, onSave, onAnnotate, annotations = [], fontSize = 14, syntaxColors }: EditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
   const onSaveRef = useRef(onSave);
+  const onAnnotateRef = useRef(onAnnotate);
 
   onChangeRef.current = onChange;
   onSaveRef.current = onSave;
+  onAnnotateRef.current = onAnnotate;
 
   const colors = syntaxColors || DEFAULT_COLORS;
 
@@ -52,6 +88,18 @@ export default function Editor({ content, onChange, onSave, fontSize = 14, synta
     return keymap.of([
       { key: "Mod-s", run: () => { onSaveRef.current(); return true; } },
       { key: "Mod-Enter", run: () => { onSaveRef.current(); return true; } },
+      {
+        key: "Mod-m",
+        run: (view) => {
+          const { from, to } = view.state.selection.main;
+          if (from === to) return false;
+          const text = view.state.sliceDoc(from, to);
+          const lineFrom = view.state.doc.lineAt(from).number;
+          const lineTo = view.state.doc.lineAt(to).number;
+          onAnnotateRef.current?.({ from, to, text, lineFrom, lineTo });
+          return true;
+        },
+      },
     ]);
   }, []);
 
@@ -75,6 +123,7 @@ export default function Editor({ content, onChange, onSave, fontSize = 14, synta
         highlightCompartment.of(createLatexHighlight(colors)),
         syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
         fontSizeCompartment.of(fontSizeTheme(fontSize)),
+        annotationHighlightsCompartment.of([]),
         keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
         saveKeymap(),
         EditorView.updateListener.of((update) => {
@@ -85,6 +134,23 @@ export default function Editor({ content, onChange, onSave, fontSize = 14, synta
         EditorView.theme({
           "&": { height: "100%" },
           ".cm-scroller": { overflow: "auto" },
+          ".cm-annotation-highlight": {
+            backgroundColor: "rgba(249, 226, 175, 0.15)",
+            borderBottom: "2px solid #f9e2af",
+          },
+        }),
+        // context menu para anotar
+        EditorView.domEventHandlers({
+          contextmenu: (event, view) => {
+            const { from, to } = view.state.selection.main;
+            if (from === to) return false;
+            event.preventDefault();
+            const text = view.state.sliceDoc(from, to);
+            const lineFrom = view.state.doc.lineAt(from).number;
+            const lineTo = view.state.doc.lineAt(to).number;
+            onAnnotateRef.current?.({ from, to, text, lineFrom, lineTo });
+            return true;
+          },
         }),
       ],
     });
@@ -95,23 +161,31 @@ export default function Editor({ content, onChange, onSave, fontSize = 14, synta
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // atualizar cores dinamicamente
+  // atualizar cores
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
-    view.dispatch({
-      effects: highlightCompartment.reconfigure(createLatexHighlight(colors)),
-    });
+    view.dispatch({ effects: highlightCompartment.reconfigure(createLatexHighlight(colors)) });
   }, [colors]);
 
   // atualizar fontSize
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
-    view.dispatch({
-      effects: fontSizeCompartment.reconfigure(fontSizeTheme(fontSize)),
-    });
+    view.dispatch({ effects: fontSizeCompartment.reconfigure(fontSizeTheme(fontSize)) });
   }, [fontSize]);
+
+  // atualizar highlights de anotações
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    const decos = buildAnnotationDecorations(view.state.doc.toString(), annotations);
+    view.dispatch({
+      effects: annotationHighlightsCompartment.reconfigure(
+        ViewPlugin.fromClass(class { decorations = decos; }, { decorations: (v) => v.decorations })
+      ),
+    });
+  }, [annotations]);
 
   // atualizar conteúdo
   useEffect(() => {
@@ -119,9 +193,7 @@ export default function Editor({ content, onChange, onSave, fontSize = 14, synta
     if (!view) return;
     const currentContent = view.state.doc.toString();
     if (currentContent !== content) {
-      view.dispatch({
-        changes: { from: 0, to: currentContent.length, insert: content },
-      });
+      view.dispatch({ changes: { from: 0, to: currentContent.length, insert: content } });
     }
   }, [content]);
 

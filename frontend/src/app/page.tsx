@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useCallback } from "react";
+import type { TextSelection } from "@/components/Editor";
 import dynamic from "next/dynamic";
 import { Terminal, X, Home, MessageSquare, GitBranch } from "lucide-react";
 import FileExplorer from "@/components/FileExplorer";
@@ -46,6 +47,12 @@ export default function HomePage() {
   const ann = useAnnotations();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [gitVisible, setGitVisible] = useState(false);
+  const [pendingSelection, setPendingSelection] = useState<TextSelection | null>(null);
+
+  const handleAnnotate = useCallback((selection: TextSelection) => {
+    setPendingSelection(selection);
+    if (!ann.visible) ann.toggle();
+  }, [ann]);
 
   const statusLabel =
     editor.status === "idle" && editor.hasUnsavedChanges
@@ -122,6 +129,8 @@ export default function HomePage() {
               content={editor.content}
               onChange={editor.setContent}
               onSave={editor.handleSave}
+              onAnnotate={handleAnnotate}
+              annotations={ann.annotations}
               fontSize={prefs.fontSize}
               syntaxColors={prefs.syntaxColors}
             />
@@ -144,11 +153,15 @@ export default function HomePage() {
           <AnnotationsPanel
             annotations={ann.annotations}
             currentFile={editor.activeFile}
-            onAdd={(text, line) => {
-              if (editor.activeFile) ann.addAnnotation(editor.activeFile, text, line);
+            pendingSelection={pendingSelection}
+            onAdd={(comment, line, selectedText) => {
+              if (editor.activeFile) {
+                ann.addAnnotation(editor.activeFile, `${comment}\n---\n"${selectedText.slice(0, 200)}"`, line);
+              }
             }}
             onResolve={ann.resolve}
             onDelete={ann.remove}
+            onClearSelection={() => setPendingSelection(null)}
           />
         )}
       </div>

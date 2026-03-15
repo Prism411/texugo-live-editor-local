@@ -28,6 +28,58 @@
   font-weight: 700;
 }
 
+.newAnnotation {
+  border-bottom: 1px solid var(--border);
+  padding: var(--space-md);
+  background: var(--bg-surface);
+}
+
+.newHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--warning);
+  margin-bottom: var(--space-sm);
+}
+
+.closeNew {
+  display: flex;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.closeNew:hover {
+  color: var(--text-primary);
+}
+
+.selectedText {
+  margin-bottom: var(--space-md);
+}
+
+.selectedLabel {
+  font-size: 10px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.selectedContent {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+  font-style: italic;
+  margin: var(--space-xs) 0 0;
+  line-height: 1.4;
+  border-left: 2px solid var(--warning);
+  padding-left: var(--space-md);
+}
+
 .list {
   flex: 1;
   overflow-y: auto;

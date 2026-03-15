@@ -5,8 +5,15 @@
   background: var(--bg-secondary);
   border-left: 1px solid var(--border);
   width: 300px;
-  min-width: 240px;
-  overflow: hidden;
+  min-width: 200px;
+  max-width: 500px;
+  resize: horizontal;
+  overflow: auto;
+  direction: rtl;
+}
+
+.panel > * {
+  direction: ltr;
 }
 
 .header {
