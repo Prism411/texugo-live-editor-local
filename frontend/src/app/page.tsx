@@ -206,7 +206,7 @@ export default function HomePage() {
           />
         </div>
 
-        <div className={styles.editorPanel}>
+        <div className={`${styles.editorPanel} ${editor.externalFlash ? styles.externalFlash : ""}`}>
           {editor.externalChange && (
             <div className={styles.externalChangeBar}>
               <span>arquivo alterado externamente</span>

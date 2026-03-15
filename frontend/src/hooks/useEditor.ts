@@ -49,6 +49,7 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
   const [logVisible, setLogVisible] = useState(false);
   const [status, setStatus] = useState<EditorStatus>("idle");
   const [externalChange, setExternalChange] = useState<string | null>(null);
+  const [externalFlash, setExternalFlash] = useState(false);
 
   const hasUnsavedChanges = content !== savedContent;
   const compilingRef = useRef(false);
@@ -178,7 +179,8 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
       readFile(path).then(({ content: newContent }) => {
         setContent(newContent);
         setSavedContent(newContent);
-        updateLog(`${path} atualizado externamente`, false);
+        setExternalFlash(true);
+        setTimeout(() => setExternalFlash(false), 1500);
       }).catch(() => {});
     }
   }, [activeFile, hasUnsavedChanges, updateLog]);
@@ -212,6 +214,7 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
     hasUnsavedChanges,
     status,
     externalChange,
+    externalFlash,
     setContent,
     loadTree,
     handleFileSelect,
