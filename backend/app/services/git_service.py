@@ -8,7 +8,7 @@ async def _run_git(*args: str, cwd: Path | None = None) -> dict:
     """Executa um comando git e retorna stdout/stderr."""
     work_dir = str(cwd or config.WORKSPACE_DIR)
     process = await asyncio.create_subprocess_exec(
-        "git", *args,
+        "git", "-c", "safe.directory=*", *args,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
         cwd=work_dir,

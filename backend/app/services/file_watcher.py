@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import time
 import threading
 from pathlib import Path
@@ -7,6 +8,8 @@ from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
 
 from app import config
+
+logger = logging.getLogger(__name__)
 
 IGNORE_EXTENSIONS = {".aux", ".log", ".out", ".toc", ".bbl", ".blg", ".fls",
                      ".fdb_latexmk", ".synctex.gz", ".pdf"}
@@ -46,6 +49,7 @@ class WorkspaceWatcher:
     async def start(self, path: Path):
         self._loop = asyncio.get_event_loop()
         self._start_observer(path)
+        logger.info(f"file watcher started on {path}")
 
     def _start_observer(self, path: Path):
         self.stop_sync()
@@ -102,6 +106,7 @@ class WorkspaceWatcher:
         self._debounce_timers[key] = handle
 
     async def _broadcast(self, file_path: str, event_type: str, is_dir: bool):
+        logger.info(f"broadcasting {event_type} for {file_path} to {len(self._connections)} clients")
         try:
             rel_path = str(Path(file_path).relative_to(config.WORKSPACE_DIR))
         except ValueError:
