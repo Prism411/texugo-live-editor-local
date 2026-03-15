@@ -3,12 +3,15 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+import os
+
 from app import config
 from app.services import recent_projects
 
 router = APIRouter()
 
-BROWSE_ROOT = Path(config.WORKSPACE_DIR).parent if config.WORKSPACE_DIR.parent != config.WORKSPACE_DIR else Path.home()
+HOST_HOME = Path(os.getenv("HOST_HOME", "/host-home"))
+DEFAULT_BROWSE = HOST_HOME if HOST_HOME.exists() else Path.home()
 
 
 class WorkspaceRequest(BaseModel):
@@ -43,7 +46,7 @@ async def set_workspace(body: WorkspaceRequest):
 @router.get("/browse")
 async def browse_directories(path: str = ""):
     """Lista subdiretórios de um path para navegação."""
-    base = Path(path) if path else Path.home()
+    base = Path(path) if path else DEFAULT_BROWSE
     base = base.resolve()
 
     if not base.exists() or not base.is_dir():

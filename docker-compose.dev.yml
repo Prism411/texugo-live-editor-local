@@ -25,3 +25,4 @@ services:
       - ${HOME}:/host-home
     environment:
       - WORKSPACE_DIR=/workspace
+      - HOST_HOME=/host-home
