@@ -46,7 +46,7 @@ class TestFilesAPI:
 
     async def test_read_file_path_traversal(self, client, workspace: Path):
         """GET /api/files/read/ com path traversal retorna 403."""
-        res = await client.get("/api/files/read/../../etc/passwd")
+        res = await client.get("/api/files/read/..%2F..%2Fetc%2Fpasswd")
         assert res.status_code == 403
 
     async def test_write_file_success(self, client, workspace: Path):
@@ -69,7 +69,7 @@ class TestFilesAPI:
     async def test_write_file_path_traversal(self, client, workspace: Path):
         """PUT /api/files/write/ com path traversal retorna 403."""
         res = await client.put(
-            "/api/files/write/../../evil.txt",
+            "/api/files/write/..%2F..%2Fevil.txt",
             json={"content": "hacked"},
         )
         assert res.status_code == 403

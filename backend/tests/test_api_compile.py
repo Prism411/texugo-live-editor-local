@@ -40,7 +40,7 @@ class TestCompileAPI:
 
     async def test_get_pdf_path_traversal(self, client, workspace: Path):
         """GET /api/compile/pdf/ com path traversal retorna 403."""
-        res = await client.get("/api/compile/pdf/../../etc/passwd")
+        res = await client.get("/api/compile/pdf/..%2F..%2Fetc%2Fpasswd")
         assert res.status_code == 403
 
     async def test_get_pdf_serves_existing(self, client, workspace: Path):
