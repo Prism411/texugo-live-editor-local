@@ -1,19 +1,7 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+import { API_URL } from "./config";
+import type { FileNode, CompileResult } from "@/types";
 
-export interface FileNode {
-  name: string;
-  path: string;
-  type: "file" | "directory";
-  children?: FileNode[];
-}
-
-export interface CompileResult {
-  success: boolean;
-  pdf_path: string | null;
-  output: string;
-  errors: string;
-  return_code: number;
-}
+export type { FileNode, CompileResult };
 
 export async function fetchFileTree(): Promise<FileNode[]> {
   const res = await fetch(`${API_URL}/api/files/tree`);
