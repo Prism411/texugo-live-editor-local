@@ -2,6 +2,7 @@
   height: 100%;
   background: var(--bg-secondary);
   overflow-y: auto;
+  overflow-x: hidden;
   padding: var(--space-md) 0;
 }
 
