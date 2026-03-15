@@ -1,4 +1,6 @@
 import asyncio
+import glob
+import os
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
@@ -7,18 +9,47 @@ from app import config
 router = APIRouter()
 
 
+def _find_claude_binary() -> str:
+    """Encontra o binário do claude code montado via volume."""
+    versions_dir = "/root/.local/share/claude/versions"
+    binaries = glob.glob(f"{versions_dir}/*")
+    if binaries:
+        return binaries[0]
+    return ""
+
+
+def _build_env() -> dict:
+    """Constrói environment com paths para claude, git, tectonic."""
+    claude_bin = _find_claude_binary()
+    claude_dir = os.path.dirname(claude_bin) if claude_bin else ""
+
+    path_parts = ["/usr/local/bin", "/usr/bin", "/bin"]
+    if claude_dir:
+        path_parts.insert(0, claude_dir)
+
+    return {
+        "TERM": "xterm-256color",
+        "HOME": "/root",
+        "PATH": ":".join(path_parts),
+        "LANG": "C.UTF-8",
+        "CLAUDE_CODE_ENTRYPOINT": "terminal",
+    }
+
+
 @router.websocket("/ws/terminal")
 async def terminal_websocket(websocket: WebSocket):
     """Terminal interativo via WebSocket."""
     await websocket.accept()
 
+    env = _build_env()
+
     process = await asyncio.create_subprocess_exec(
-        "/bin/bash", "-i",
+        "/bin/bash", "--norc", "--noprofile", "-i",
         stdin=asyncio.subprocess.PIPE,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.STDOUT,
         cwd=str(config.WORKSPACE_DIR),
-        env={"TERM": "dumb", "HOME": "/root", "PATH": "/usr/local/bin:/usr/bin:/bin"},
+        env=env,
     )
 
     async def read_output():

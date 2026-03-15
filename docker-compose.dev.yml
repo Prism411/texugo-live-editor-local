@@ -25,9 +25,15 @@ services:
       - ${WORKSPACE_PATH:-./_workspace}:/workspace
       - ${HOME}:/host-home
       - texugo-data:/root/.texugo
+      # claude code + credenciais do host
+      - ${HOME}/.local/share/claude:/root/.local/share/claude:ro
+      - ${HOME}/.claude:/root/.claude
+      - ${HOME}/.config/gh:/root/.config/gh:ro
+      - ${HOME}/.gitconfig:/root/.gitconfig:ro
     environment:
       - WORKSPACE_DIR=/workspace
       - HOST_HOME=/host-home
+      - PATH=/usr/local/bin:/usr/bin:/bin:/root/.local/share/claude/versions/current
 
 volumes:
   texugo-data:
