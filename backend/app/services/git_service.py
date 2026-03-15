@@ -28,6 +28,10 @@ async def get_status() -> dict:
     if not check["success"]:
         return {"is_repo": False}
 
+    # detectar root do repo (pode ser um diretório pai)
+    toplevel = await _run_git("rev-parse", "--show-toplevel")
+    repo_root = toplevel["stdout"] if toplevel["success"] else str(config.WORKSPACE_DIR)
+
     branch = await _run_git("branch", "--show-current")
     status = await _run_git("status", "--porcelain")
     log = await _run_git("log", "--oneline", "-10")
@@ -38,8 +42,13 @@ async def get_status() -> dict:
         if len(line) >= 3:
             files.append({"status": line[:2].strip(), "file": line[3:]})
 
+    workspace_str = str(config.WORKSPACE_DIR)
+    is_subdir = repo_root != workspace_str
+
     return {
         "is_repo": True,
+        "repo_root": repo_root,
+        "is_subdir": is_subdir,
         "branch": branch["stdout"],
         "changed_files": files,
         "recent_commits": log["stdout"].splitlines() if log["stdout"] else [],
@@ -48,6 +57,17 @@ async def get_status() -> dict:
 
 
 async def init_repo() -> dict:
+    # verificar se já está dentro de um repo git (pai)
+    check = await _run_git("rev-parse", "--is-inside-work-tree")
+    if check["success"]:
+        toplevel = await _run_git("rev-parse", "--show-toplevel")
+        root = toplevel["stdout"] if toplevel["success"] else ""
+        return {
+            "success": False,
+            "stdout": "",
+            "stderr": f"já existe um repositório git em {root}. use o repo existente em vez de criar um aninhado.",
+            "return_code": 1,
+        }
     return await _run_git("init")
 
 

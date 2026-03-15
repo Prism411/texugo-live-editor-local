@@ -93,6 +93,7 @@ export default function GitPanel({ onLog }: GitPanelProps) {
   }
 
   const changedCount = status.changed_files?.length || 0;
+  const repoName = status.repo_root?.split("/").pop() || "";
 
   return (
     <div className={styles.panel}>
@@ -107,6 +108,13 @@ export default function GitPanel({ onLog }: GitPanelProps) {
           <RefreshCw size={12} />
         </button>
       </div>
+
+      {/* info de subdir */}
+      {status.is_subdir && (
+        <div className={styles.subdirInfo}>
+          repo: <strong>{repoName}</strong>
+        </div>
+      )}
 
       {/* dropdown de branches */}
       {showBranches && (

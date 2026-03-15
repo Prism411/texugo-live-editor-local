@@ -27,6 +27,18 @@
   color: var(--text-secondary);
 }
 
+.subdirInfo {
+  padding: var(--space-xs) var(--space-lg);
+  font-size: 10px;
+  color: var(--text-muted);
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.subdirInfo strong {
+  color: var(--accent);
+}
+
 .branchBtn {
   display: flex;
   align-items: center;

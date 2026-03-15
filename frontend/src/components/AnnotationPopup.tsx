@@ -19,14 +19,11 @@ interface AnnotationPopupProps {
   onClose: () => void;
 }
 
-function timeAgo(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "agora";
-  if (mins < 60) return `${mins}m`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h`;
-  return `${Math.floor(hours / 24)}d`;
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleString("pt-BR", {
+    day: "2-digit", month: "2-digit", year: "numeric",
+    hour: "2-digit", minute: "2-digit",
+  });
 }
 
 export default function AnnotationPopup({
@@ -98,7 +95,7 @@ export default function AnnotationPopup({
         <>
           <div className={styles.header}>
             <span className={styles.author}>{annotation.author.name}</span>
-            <span className={styles.time} title={new Date(annotation.created).toLocaleString("pt-BR")}>{timeAgo(annotation.created)}</span>
+            <span className={styles.time} title={new Date(annotation.created).toLocaleString("pt-BR")}>{formatDate(annotation.created)}</span>
             <button className={styles.closeBtn} onClick={onClose}><X size={12} /></button>
           </div>
 
@@ -115,7 +112,7 @@ export default function AnnotationPopup({
                 <div key={r.id} className={styles.reply}>
                   <div className={styles.replyHeader}>
                     <span className={styles.replyAuthor}>{r.author.name}</span>
-                    <span className={styles.time}>{timeAgo(r.created)}</span>
+                    <span className={styles.time}>{formatDate(r.created)}</span>
                   </div>
                   <p className={styles.replyText}>{r.text}</p>
                 </div>

@@ -96,6 +96,8 @@ export interface TexugoUser {
 
 export interface GitStatus {
   is_repo: boolean;
+  repo_root?: string;
+  is_subdir?: boolean;
   branch?: string;
   changed_files?: { status: string; file: string }[];
   recent_commits?: string[];
