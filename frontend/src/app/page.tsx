@@ -57,6 +57,7 @@ export default function HomePage() {
   const [popupPos, setPopupPos] = useState<{ top: number; left: number } | null>(null);
   const [hoveredAnnotation, setHoveredAnnotation] = useState<Annotation | null>(null);
   const [hoverPos, setHoverPos] = useState<{ top: number; left: number } | null>(null);
+  const [scrollToPos, setScrollToPos] = useState<number | null>(null);
 
   useFileSync({
     enabled: ws.view === "editor",
@@ -203,6 +204,7 @@ export default function HomePage() {
               onAnnotate={handleAnnotate}
               onAnnotationHover={handleAnnotationHover}
               annotations={ann.annotations}
+              scrollToPos={scrollToPos}
               fontSize={prefs.fontSize}
               fontFamily={prefs.fontFamily}
               syntaxColors={prefs.syntaxColors}
@@ -222,7 +224,7 @@ export default function HomePage() {
         )}
 
         {gitVisible && fp.panels.git.mode === "docked" && (
-          <GitPanel onLog={editor.updateLog} />
+          <GitPanel onLog={editor.updateLog} onFloat={() => fp.toggleMode("git")} onClose={() => setGitVisible(false)} />
         )}
 
         {ann.visible && fp.panels.annotations.mode === "docked" && (
@@ -243,7 +245,11 @@ export default function HomePage() {
             }}
             onResolve={ann.resolve}
             onDelete={ann.remove}
+            onGoTo={(pos) => setScrollToPos(pos)}
             onClearSelection={() => setPendingSelection(null)}
+            onFloat={() => fp.toggleMode("annotations")}
+            onClose={ann.toggle}
+            isFloating={fp.panels.annotations.mode === "floating"}
           />
         )}
       </div>
@@ -315,7 +321,7 @@ export default function HomePage() {
       )}
       {gitVisible && fp.panels.git.mode === "floating" && (
         <FloatingWindow {...fp.getProps("git")} title="git" onClose={() => setGitVisible(false)}>
-          <GitPanel onLog={editor.updateLog} />
+          <GitPanel onLog={editor.updateLog} onFloat={() => fp.toggleMode("git")} onClose={() => setGitVisible(false)} isFloating />
         </FloatingWindow>
       )}
       {ann.visible && fp.panels.annotations.mode === "floating" && (
@@ -332,7 +338,11 @@ export default function HomePage() {
               }
             }}
             onResolve={ann.resolve} onDelete={ann.remove}
+            onGoTo={(pos) => setScrollToPos(pos)}
             onClearSelection={() => setPendingSelection(null)}
+            onFloat={() => fp.toggleMode("annotations")}
+            onClose={ann.toggle}
+            isFloating
           />
         </FloatingWindow>
       )}

@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { MessageSquare, Check, Trash2, Send, X } from "lucide-react";
+import { MessageSquare, Check, Trash2, Send, X, ArrowRight } from "lucide-react";
 import type { Annotation } from "@/types";
 import type { TextSelection } from "./Editor";
 import { formatDate } from "@/lib/format";
+import PanelHeader from "./PanelHeader";
 import styles from "./AnnotationsPanel.module.css";
 
 interface AnnotationsPanelProps {
@@ -14,7 +15,11 @@ interface AnnotationsPanelProps {
   onAdd: (text: string, selection: TextSelection | null) => void;
   onResolve: (id: string) => void;
   onDelete: (id: string) => void;
+  onGoTo: (charFrom: number) => void;
   onClearSelection: () => void;
+  onFloat?: () => void;
+  onClose?: () => void;
+  isFloating?: boolean;
 }
 
 export default function AnnotationsPanel({
@@ -24,7 +29,11 @@ export default function AnnotationsPanel({
   onAdd,
   onResolve,
   onDelete,
+  onGoTo,
   onClearSelection,
+  onFloat,
+  onClose,
+  isFloating,
 }: AnnotationsPanelProps) {
   const [commentText, setCommentText] = useState("");
 
@@ -49,11 +58,9 @@ export default function AnnotationsPanel({
 
   return (
     <div className={styles.panel}>
-      <div className={styles.header}>
-        <MessageSquare size={14} />
-        <span>anotações</span>
+      <PanelHeader title="anotações" icon={<MessageSquare size={12} />} onFloat={onFloat} onClose={onClose} isFloating={isFloating}>
         {pending.length > 0 && <span className={styles.count}>{pending.length}</span>}
-      </div>
+      </PanelHeader>
 
       {/* formulário de nova anotação via seleção */}
       {pendingSelection && (
@@ -103,6 +110,9 @@ export default function AnnotationsPanel({
             )}
             <p className={styles.text}>{a.text}</p>
             <div className={styles.actions}>
+              {a.char_from != null && (
+                <button onClick={() => onGoTo(a.char_from!)} title="ir até o texto"><ArrowRight size={12} /></button>
+              )}
               <button onClick={() => onResolve(a.id)} title="resolver"><Check size={12} /></button>
               <button onClick={() => onDelete(a.id)} title="excluir"><Trash2 size={12} /></button>
             </div>

@@ -19,11 +19,16 @@ import {
 import type { GitStatus, GitCommit } from "@/types";
 import styles from "./GitPanel.module.css";
 
+import PanelHeader from "./PanelHeader";
+
 interface GitPanelProps {
   onLog: (msg: string, isError: boolean) => void;
+  onFloat?: () => void;
+  onClose?: () => void;
+  isFloating?: boolean;
 }
 
-export default function GitPanel({ onLog }: GitPanelProps) {
+export default function GitPanel({ onLog, onFloat, onClose, isFloating }: GitPanelProps) {
   const [status, setStatus] = useState<GitStatus>({ is_repo: false });
   const [commits, setCommits] = useState<GitCommit[]>([]);
   const [branches, setBranches] = useState<string[]>([]);
@@ -76,10 +81,7 @@ export default function GitPanel({ onLog }: GitPanelProps) {
   if (!status.is_repo) {
     return (
       <div className={styles.panel}>
-        <div className={styles.header}>
-          <GitBranch size={14} />
-          <span>git</span>
-        </div>
+        <PanelHeader title="git" icon={<GitBranch size={12} />} onFloat={onFloat} onClose={onClose} isFloating={isFloating} />
         <div className={styles.empty}>
           <p>nenhum repositório git nesta pasta</p>
           <button className={styles.initBtn} onClick={() => run("git init", gitInit)} disabled={loading}>
@@ -97,17 +99,14 @@ export default function GitPanel({ onLog }: GitPanelProps) {
 
   return (
     <div className={styles.panel}>
-      {/* header com branch */}
-      <div className={styles.header}>
-        <GitBranch size={14} />
+      <PanelHeader title="git" icon={<GitBranch size={12} />} onFloat={onFloat} onClose={onClose} isFloating={isFloating}>
         <button className={styles.branchBtn} onClick={() => setShowBranches(!showBranches)}>
-          {currentBranch || "detached"}
-          <ChevronDown size={10} />
+          {currentBranch || "detached"} <ChevronDown size={10} />
         </button>
         <button className={styles.iconBtn} onClick={refresh} title="atualizar" disabled={loading}>
           <RefreshCw size={12} />
         </button>
-      </div>
+      </PanelHeader>
 
       {/* info de subdir */}
       {status.is_subdir && (

@@ -31,6 +31,7 @@ interface EditorProps {
   onAnnotate?: (selection: TextSelection) => void;
   onAnnotationHover?: (annotation: Annotation | null, pos: { top: number; left: number }) => void;
   annotations?: Annotation[];
+  scrollToPos?: number | null;
   fontSize?: number;
   fontFamily?: string;
   syntaxColors?: SyntaxColors;
@@ -106,7 +107,7 @@ function buildAnnotationDecorations(doc: string, annotations: Annotation[]): Dec
   return builder.finish();
 }
 
-export default function Editor({ content, onChange, onSave, onAnnotate, onAnnotationHover, annotations = [], fontSize = DEFAULTS.fontSize, fontFamily = DEFAULTS.fontFamily, syntaxColors, annotationColor = DEFAULTS.annotationColor }: EditorProps) {
+export default function Editor({ content, onChange, onSave, onAnnotate, onAnnotationHover, annotations = [], scrollToPos, fontSize = DEFAULTS.fontSize, fontFamily = DEFAULTS.fontFamily, syntaxColors, annotationColor = DEFAULTS.annotationColor }: EditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
@@ -302,6 +303,17 @@ export default function Editor({ content, onChange, onSave, onAnnotate, onAnnota
       ),
     });
   }, [annotations]);
+
+  // scroll até posição (para ir até anotação)
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view || scrollToPos == null) return;
+    const pos = Math.min(scrollToPos, view.state.doc.length);
+    view.dispatch({
+      selection: { anchor: pos },
+      effects: EditorView.scrollIntoView(pos, { y: "center" }),
+    });
+  }, [scrollToPos]);
 
   // atualizar conteúdo
   useEffect(() => {
