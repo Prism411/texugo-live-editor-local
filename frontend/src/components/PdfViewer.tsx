@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FileText } from "lucide-react";
+import { FileText, ZoomIn, ZoomOut, Download } from "lucide-react";
 import styles from "./PdfViewer.module.css";
 
 interface PdfViewerProps {
@@ -11,6 +11,7 @@ interface PdfViewerProps {
 
 export default function PdfViewer({ pdfUrl, isCompiling }: PdfViewerProps) {
   const [cacheBust, setCacheBust] = useState(0);
+  const [zoom, setZoom] = useState(100);
 
   useEffect(() => {
     if (pdfUrl) {
@@ -22,16 +23,43 @@ export default function PdfViewer({ pdfUrl, isCompiling }: PdfViewerProps) {
     <div className={styles.panel}>
       <div className={styles.header}>
         <span>preview</span>
-        {isCompiling && <span className={styles.compiling}>compilando...</span>}
+        <div className={styles.controls}>
+          {pdfUrl && (
+            <>
+              <button
+                className={styles.controlBtn}
+                onClick={() => setZoom((z) => Math.max(50, z - 10))}
+                title="diminuir zoom"
+              >
+                <ZoomOut size={12} />
+              </button>
+              <span className={styles.zoomLabel}>{zoom}%</span>
+              <button
+                className={styles.controlBtn}
+                onClick={() => setZoom((z) => Math.min(200, z + 10))}
+                title="aumentar zoom"
+              >
+                <ZoomIn size={12} />
+              </button>
+              <a className={styles.controlBtn} href={pdfUrl} download title="baixar pdf">
+                <Download size={12} />
+              </a>
+            </>
+          )}
+          {isCompiling && <span className={styles.compiling}>compilando...</span>}
+        </div>
       </div>
       <div className={styles.viewer}>
         {pdfUrl ? (
-          <iframe
-            key={cacheBust}
-            src={`${pdfUrl}#toolbar=1&view=FitH`}
-            className={styles.iframe}
-            title="PDF Preview"
-          />
+          <div className={styles.pdfContainer}>
+            <iframe
+              key={cacheBust}
+              src={`${pdfUrl}#toolbar=0&navpanes=0&view=FitH`}
+              className={styles.iframe}
+              title="PDF Preview"
+              style={{ transform: `scale(${zoom / 100})`, transformOrigin: "top center" }}
+            />
+          </div>
         ) : (
           <div className={styles.placeholder}>
             <FileText size={48} />

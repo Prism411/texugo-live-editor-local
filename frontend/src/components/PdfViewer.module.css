@@ -10,15 +10,61 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--space-md) var(--space-lg);
+  padding: var(--space-xs) var(--space-lg);
   border-bottom: 1px solid var(--border);
   font-size: var(--font-size-sm);
   color: var(--text-secondary);
+  min-height: 32px;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.controlBtn {
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  cursor: pointer;
+  text-decoration: none;
+  transition: all var(--transition-fast);
+}
+
+.controlBtn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.zoomLabel {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+  min-width: 36px;
+  text-align: center;
 }
 
 .viewer {
   flex: 1;
   overflow: auto;
+  background: #11111b;
+}
+
+.pdfContainer {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
 }
 
 .placeholder {
@@ -37,12 +83,7 @@
   opacity: 0.6;
 }
 
-.iframe {
-  width: 100%;
-  height: 100%;
-  border: none;
-}
-
 .compiling {
   color: var(--warning);
+  font-size: var(--font-size-xs);
 }
