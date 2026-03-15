@@ -1,3 +1,16 @@
+/**
+ * Hook de navegação entre projetos (tela home ↔ editor).
+ *
+ * Gerencia:
+ * - Troca de workspace (altera o diretório ativo no backend)
+ * - Lista de projetos recentes
+ * - Browser de diretórios (para abrir ou criar projetos)
+ * - Deploy de templates (fluxo: escolhe template → escolhe pasta → deploy)
+ *
+ * O fluxo de template usa uma ref (pendingTemplateRef) para lembrar
+ * qual template o usuário escolheu enquanto navega pelo browser de pastas.
+ * Ao abrir o projeto, o template é deployado automaticamente.
+ */
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
@@ -6,8 +19,8 @@ import {
   browseDirectories,
   fetchRecentProjects,
   removeRecentProject,
+  deployTemplate,
 } from "@/lib/api";
-import { API_URL } from "@/lib/config";
 import type { WorkspaceInfo, BrowseResult, RecentProject } from "@/types";
 
 export type AppView = "home" | "editor";
@@ -18,6 +31,7 @@ export function useWorkspace() {
   const [recentProjects, setRecentProjects] = useState<RecentProject[]>([]);
   const [browseResult, setBrowseResult] = useState<BrowseResult | null>(null);
   const [isBrowsing, setIsBrowsing] = useState(false);
+  /** Template pendente para deploy após o usuário escolher a pasta */
   const pendingTemplateRef = useRef<string | null>(null);
   const [createdFromTemplate, setCreatedFromTemplate] = useState(false);
 
@@ -25,7 +39,7 @@ export function useWorkspace() {
     try {
       const projects = await fetchRecentProjects();
       setRecentProjects(projects);
-    } catch { /* silently fail */ }
+    } catch { /* lista vazia se falhar */ }
   }, []);
 
   useEffect(() => { loadRecent(); }, [loadRecent]);
@@ -37,13 +51,14 @@ export function useWorkspace() {
     setIsBrowsing(false);
     setBrowseResult(null);
 
+    // Se há template pendente, deploya na pasta escolhida
     const templateId = pendingTemplateRef.current;
     if (templateId) {
       try {
-        const res = await fetch(`${API_URL}/api/templates/${templateId}/deploy`, { method: "POST" });
-        if (res.ok) setCreatedFromTemplate(true);
+        await deployTemplate(templateId);
+        setCreatedFromTemplate(true);
       } catch {
-        /* silently fail */
+        /* deploy falhou — projeto aberto sem template */
       }
       pendingTemplateRef.current = null;
     } else {
@@ -66,9 +81,10 @@ export function useWorkspace() {
     try {
       const result = await browseDirectories(path);
       setBrowseResult(result);
-    } catch { /* silently fail */ }
+    } catch { /* mantém browsing aberto sem resultado */ }
   }, []);
 
+  /** Inicia browse com template pendente — ao abrir a pasta, o template é deployado. */
   const startBrowseForTemplate = useCallback(async (templateId: string) => {
     pendingTemplateRef.current = templateId;
     startBrowse();

@@ -96,3 +96,20 @@
   background: var(--bg-surface);
   border-color: var(--border);
 }
+
+.resetBtn {
+  display: flex;
+  align-items: center;
+  padding: var(--space-sm);
+  background: none;
+  border: 1px solid var(--warning);
+  border-radius: var(--radius-sm);
+  color: var(--warning);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.resetBtn:hover {
+  background: rgba(249, 226, 175, 0.15);
+  color: var(--text-primary);
+}

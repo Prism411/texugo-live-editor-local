@@ -1,3 +1,9 @@
+"""Ponto de entrada da API — FastAPI com WebSocket, CORS e file watcher.
+
+O lifespan inicia o watcher de filesystem ao subir e para ao desligar,
+garantindo que mudanças no workspace sejam notificadas em tempo real.
+"""
+
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI

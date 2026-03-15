@@ -1,3 +1,10 @@
+"""Terminal interativo via WebSocket.
+
+Cria um processo bash conectado ao WebSocket — o frontend envia comandos
+como texto e recebe a saída em tempo real. O cwd inicial é o workspace ativo.
+O PATH herda do container para incluir ferramentas instaladas (git, tectonic, claude).
+"""
+
 import asyncio
 import os
 
@@ -9,14 +16,16 @@ router = APIRouter()
 
 
 def _build_env() -> dict:
-    """Constrói environment para o terminal."""
+    """Constrói environment para o terminal, herdando PATH do host."""
+    host_path = os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin")
+    claude_path = "/root/.local/share/claude/versions/current"
     return {
         "TERM": "xterm-256color",
-        "HOME": "/root",
-        "PATH": "/usr/local/bin:/usr/bin:/bin:/root/.local/share/claude/versions",
+        "HOME": os.environ.get("HOME", "/root"),
+        "PATH": f"{claude_path}:{host_path}",
         "LANG": "C.UTF-8",
         "CLAUDE_CODE_ENTRYPOINT": "terminal",
-        "GIT_CONFIG_GLOBAL": "/root/.gitconfig",
+        "GIT_CONFIG_GLOBAL": os.environ.get("GIT_CONFIG_GLOBAL", "/root/.gitconfig"),
     }
 
 

@@ -9,9 +9,10 @@ services:
       - ./frontend/src:/app/src
       - ./frontend/public:/app/public
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     environment:
-      - NEXT_PUBLIC_API_URL=http://localhost:8000
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:8000}
 
   backend:
     build:
@@ -33,8 +34,15 @@ services:
       - ${HOME}/.gitconfig:/root/.gitconfig:ro
     environment:
       - WORKSPACE_DIR=/workspace
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:3000}
       - HOST_HOME=/host-home
       - PATH=/usr/local/bin:/usr/bin:/bin:/root/.local/share/claude/versions/current
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
 
 volumes:
   texugo-data:

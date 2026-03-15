@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fetchFileTree, readFile, saveFile, compileFile, getPdfUrl } from "../api";
+import { fetchFileTree, readFile, saveFile, compileFile, getPdfUrl, deployTemplate } from "../api";
 
 const mockFetch = vi.fn();
 global.fetch = mockFetch;
@@ -7,6 +7,11 @@ global.fetch = mockFetch;
 beforeEach(() => {
   mockFetch.mockReset();
 });
+
+/** Helper: resposta HTTP de erro com status e statusText. */
+function errorResponse(status: number, statusText = "Error") {
+  return { ok: false, status, statusText };
+}
 
 describe("fetchFileTree", () => {
   it("retorna árvore de arquivos quando a api responde com sucesso", async () => {
@@ -18,9 +23,9 @@ describe("fetchFileTree", () => {
     expect(mockFetch).toHaveBeenCalledWith(expect.stringContaining("/api/files/tree"));
   });
 
-  it("lança erro quando a api falha", async () => {
-    mockFetch.mockResolvedValue({ ok: false, status: 500 });
-    await expect(fetchFileTree()).rejects.toThrow("Failed to fetch file tree");
+  it("lança erro com status HTTP quando a api falha", async () => {
+    mockFetch.mockResolvedValue(errorResponse(500, "Internal Server Error"));
+    await expect(fetchFileTree()).rejects.toThrow("fetchFileTree: 500 Internal Server Error");
   });
 });
 
@@ -35,9 +40,9 @@ describe("readFile", () => {
     expect(mockFetch).toHaveBeenCalledWith(expect.stringContaining("/api/files/read/doc.tex"));
   });
 
-  it("lança erro quando o arquivo não existe", async () => {
-    mockFetch.mockResolvedValue({ ok: false, status: 404 });
-    await expect(readFile("ghost.tex")).rejects.toThrow("Failed to read file: ghost.tex");
+  it("lança erro com contexto do arquivo quando não existe", async () => {
+    mockFetch.mockResolvedValue(errorResponse(404, "Not Found"));
+    await expect(readFile("ghost.tex")).rejects.toThrow("readFile(ghost.tex): 404 Not Found");
   });
 });
 
@@ -57,9 +62,9 @@ describe("saveFile", () => {
     );
   });
 
-  it("lança erro quando a api rejeita a escrita", async () => {
-    mockFetch.mockResolvedValue({ ok: false, status: 403 });
-    await expect(saveFile("evil.tex", "x")).rejects.toThrow("Failed to save file: evil.tex");
+  it("lança erro com contexto quando a api rejeita a escrita", async () => {
+    mockFetch.mockResolvedValue(errorResponse(403, "Forbidden"));
+    await expect(saveFile("evil.tex", "x")).rejects.toThrow("saveFile(evil.tex): 403 Forbidden");
   });
 });
 
@@ -101,6 +106,26 @@ describe("compileFile", () => {
         body: JSON.stringify({ file_path: "chapters/ch1.tex" }),
       })
     );
+  });
+});
+
+describe("deployTemplate", () => {
+  it("faz POST para deploy do template", async () => {
+    const result = { deployed: true, files: ["main.tex", "references.bib"] };
+    mockFetch.mockResolvedValue({ ok: true, json: () => Promise.resolve(result) });
+
+    const response = await deployTemplate("simple");
+    expect(response.deployed).toBe(true);
+    expect(response.files).toContain("main.tex");
+    expect(mockFetch).toHaveBeenCalledWith(
+      expect.stringContaining("/api/templates/simple/deploy"),
+      expect.objectContaining({ method: "POST" })
+    );
+  });
+
+  it("lança erro com id do template quando falha", async () => {
+    mockFetch.mockResolvedValue(errorResponse(404, "Not Found"));
+    await expect(deployTemplate("nao_existe")).rejects.toThrow("deployTemplate(nao_existe): 404 Not Found");
   });
 });
 

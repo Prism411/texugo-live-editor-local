@@ -1,23 +1,47 @@
-"""Helper DRY para persistência JSON — fonte única para load/save."""
+"""Helper DRY para persistência JSON — fonte única para load/save.
 
+Usa fcntl.flock para garantir atomicidade em leituras/escritas concorrentes.
+"""
+
+import fcntl
 import json
+import tempfile
 from pathlib import Path
 
 
-def load_json(path: Path, default=None):
-    """Carrega JSON de um arquivo. Retorna default se não existe ou é inválido."""
+def _resolve_default(default):
     if default is None:
-        default = {}
+        return {}
+    return default() if callable(default) else default
+
+
+def load_json(path: Path, default=None):
+    """Carrega JSON de um arquivo com lock compartilhado (LOCK_SH)."""
     if not path.exists():
-        return default if not callable(default) else default()
+        return _resolve_default(default)
     try:
-        data = json.loads(path.read_text())
-        return data
+        with open(path, "r") as f:
+            fcntl.flock(f, fcntl.LOCK_SH)
+            try:
+                return json.load(f)
+            finally:
+                fcntl.flock(f, fcntl.LOCK_UN)
     except (json.JSONDecodeError, OSError):
-        return default if not callable(default) else default()
+        return _resolve_default(default)
 
 
 def save_json(path: Path, data) -> None:
-    """Salva dados como JSON. Cria diretórios pai se necessário."""
+    """Salva dados como JSON com escrita atômica (write-to-temp + rename)."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2))
+    content = json.dumps(data, indent=2)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
+    try:
+        with open(fd, "w") as f:
+            fcntl.flock(f, fcntl.LOCK_EX)
+            f.write(content)
+            f.flush()
+            fcntl.flock(f, fcntl.LOCK_UN)
+        Path(tmp).rename(path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise

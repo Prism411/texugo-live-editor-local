@@ -1,3 +1,19 @@
+/**
+ * Mapeamento de syntax highlighting para LaTeX no CodeMirror 6.
+ *
+ * O parser do codemirror-lang-latex emite tags genéricas do Lezer que precisam
+ * ser mapeadas para as cores do tema. O mapeamento é:
+ *
+ *   keyword            → comandos LaTeX (\section, \begin, \usepackage)
+ *   strong/emphasis     → \textbf{} e \textit{}
+ *   heading            → títulos de seção
+ *   comment            → linhas começando com %
+ *   processingInstruction → conteúdo matemático ($...$, \[...\])
+ *   className          → nomes de ambiente (\begin{figure} → "figure")
+ *   variableName       → variáveis e referências (\ref, \label args)
+ *   bracket/paren/brace → delimitadores ({, }, [, ], (, ))
+ */
+
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
 import type { Extension } from "@codemirror/state";

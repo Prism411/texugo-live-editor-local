@@ -1,3 +1,5 @@
+"""Configuração centralizada — variáveis de ambiente com fallbacks para dev local."""
+
 import os
 from pathlib import Path
 

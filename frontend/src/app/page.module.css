@@ -60,6 +60,21 @@
   position: relative;
 }
 
+.editorInner {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+
+.filesPanel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
 .externalFlash::after {
   content: "";
   position: absolute;

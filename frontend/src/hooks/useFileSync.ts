@@ -1,3 +1,15 @@
+/**
+ * WebSocket hook para sincronização de arquivos em tempo real.
+ *
+ * Conecta ao backend via WS e recebe notificações quando arquivos
+ * mudam no filesystem (edição externa, git pull, etc).
+ *
+ * Implementa reconnect com exponential backoff (1s → 30s máx, fator 1.5x)
+ * para lidar com desconexões temporárias sem sobrecarregar o servidor.
+ *
+ * Callbacks são armazenados em refs para evitar reconexão quando mudam
+ * (o WebSocket só reconecta se `enabled` mudar).
+ */
 "use client";
 
 import { useEffect, useRef } from "react";
@@ -42,11 +54,18 @@ export function useFileSync({ enabled, onFileChanged, onTreeChanged }: FileSyncO
             } else if (data.type === "tree_changed") {
               onTreeRef.current();
             }
-          } catch { /* malformed */ }
+          } catch (err) {
+            if (process.env.NODE_ENV !== "production") {
+              console.warn("[useFileSync] malformed WS message:", e.data, err);
+            }
+          }
         };
 
-        ws.onclose = () => {
+        ws.onclose = (ev) => {
           wsRef.current = null;
+          if (process.env.NODE_ENV !== "production") {
+            console.debug(`[useFileSync] closed (code=${ev.code}), reconnecting...`);
+          }
           if (!destroyed && enabledRef.current) {
             const delay = Math.min(retryRef.current, 30000);
             retryRef.current = delay * 1.5;
@@ -55,7 +74,11 @@ export function useFileSync({ enabled, onFileChanged, onTreeChanged }: FileSyncO
         };
 
         ws.onerror = () => ws.close();
-      } catch { /* connection error */ }
+      } catch (err) {
+        if (process.env.NODE_ENV !== "production") {
+          console.warn("[useFileSync] connection error:", err);
+        }
+      }
     }
 
     connect();

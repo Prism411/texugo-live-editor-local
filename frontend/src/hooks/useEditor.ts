@@ -1,3 +1,18 @@
+/**
+ * Hook central do editor — gerencia estado de arquivo, compilação e sincronização.
+ *
+ * Responsabilidades:
+ * - Árvore de arquivos (load, refresh)
+ * - Arquivo ativo (open, read, save)
+ * - Compilação LaTeX (manual, on-save, auto com debounce)
+ * - Detecção de mudanças externas (via WebSocket do useFileSync)
+ * - Log de compilação
+ *
+ * Modos de compilação:
+ * - "manual": só compila quando o usuário clica ou pressiona Ctrl+Enter
+ * - "on-save": compila automaticamente após cada save (Ctrl+S)
+ * - "auto": compila após o usuário parar de digitar (debounce configurável)
+ */
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
@@ -21,7 +36,9 @@ export interface EditorState {
   logVisible: boolean;
   hasUnsavedChanges: boolean;
   status: EditorStatus;
+  /** Caminho do arquivo que mudou externamente enquanto há edits não salvos */
   externalChange: string | null;
+  /** Flash visual indicando que o arquivo foi atualizado do disco */
   externalFlash: boolean;
 }
 
@@ -53,6 +70,7 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
   const [externalFlash, setExternalFlash] = useState(false);
 
   const hasUnsavedChanges = content !== savedContent;
+  /** Guard para evitar compilações simultâneas (botão spam, on-save + auto) */
   const compilingRef = useRef(false);
 
   const updateLog = useCallback((message: string, isError: boolean) => {
@@ -78,6 +96,7 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
     loadTree();
   }, [loadTree]);
 
+  /** Salva (se necessário) e compila o arquivo via Tectonic. */
   const doCompile = useCallback(async (file: string, currentContent: string, unsaved: boolean) => {
     if (!file.endsWith(".tex") || compilingRef.current) return;
 
@@ -111,7 +130,7 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
   }, [updateLog]);
 
   const handleFileSelect = useCallback(async (path: string) => {
-    // clicar em .pdf → exibir direto no viewer sem abrir no editor
+    // PDFs abrem direto no viewer sem carregar no editor de texto
     if (path.endsWith(".pdf")) {
       setPdfUrl(getPdfUrl(path));
       setActiveFile(null);
@@ -127,7 +146,6 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
       setSavedContent(fileContent);
       updateLog("", false);
 
-      // pre-compilar ao abrir .tex se a setting estiver ativada
       if (settings.compileOnOpen && path.endsWith(".tex")) {
         doCompile(path, fileContent, false);
       }
@@ -157,7 +175,8 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
     }
   }, [activeFile, content, hasUnsavedChanges, settings.compileMode, doCompile, updateLog]);
 
-  // auto-compile: debounce após parar de digitar
+  // Modo "auto": debounce após o usuário parar de digitar.
+  // O timer é cancelado e recriado a cada keystroke (via mudança de `content`).
   useEffect(() => {
     if (settings.compileMode !== "auto" || !activeFile?.endsWith(".tex") || !hasUnsavedChanges) return;
 
@@ -168,6 +187,11 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
     return () => clearTimeout(timer);
   }, [content, settings.compileMode, settings.autoCompileDelay, activeFile, hasUnsavedChanges, doCompile]);
 
+  /**
+   * Callback para quando o WebSocket notifica mudança externa no arquivo ativo.
+   * - Se não há edits pendentes: recarrega silenciosamente do disco.
+   * - Se há edits pendentes: mostra banner perguntando o que fazer.
+   */
   const handleExternalChange = useCallback((path: string, event: string) => {
     if (path !== activeFile) return;
     if (event === "deleted") {

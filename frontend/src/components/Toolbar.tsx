@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Play, Save, RotateCcw, Settings, GitBranch, MessageSquare, Terminal, Plus, ScrollText } from "lucide-react";
+import { Play, Save, RotateCcw, Settings, GitBranch, MessageSquare, Terminal, Plus, ScrollText, FolderTree, Code2, LayoutDashboard } from "lucide-react";
 import TexugoIcon from "./TexugoIcon";
 import styles from "./Toolbar.module.css";
 
@@ -19,9 +19,11 @@ interface ToolbarProps {
   onToggleConsole: () => void;
   onFloatPanel?: (id: string) => void;
   onNewTerminal?: () => void;
+  onResetLayout?: () => void;
   gitVisible: boolean;
   annotationsVisible: boolean;
   consoleVisible: boolean;
+  hasFloatingPanels?: boolean;
   extraLeft?: ReactNode;
 }
 
@@ -39,9 +41,11 @@ export default function Toolbar({
   onToggleConsole,
   onFloatPanel,
   onNewTerminal,
+  onResetLayout,
   gitVisible,
   annotationsVisible,
   consoleVisible,
+  hasFloatingPanels,
   extraLeft,
 }: ToolbarProps) {
   return (
@@ -83,6 +87,22 @@ export default function Toolbar({
       <div className={styles.separator} />
 
       <button
+        className={styles.toggleBtn}
+        onClick={() => onFloatPanel?.("files")}
+        title="desacoplar/acoplar arquivos"
+      >
+        <FolderTree size={14} />
+      </button>
+
+      <button
+        className={styles.toggleBtn}
+        onClick={() => onFloatPanel?.("editor")}
+        title="desacoplar/acoplar editor"
+      >
+        <Code2 size={14} />
+      </button>
+
+      <button
         className={`${styles.toggleBtn} ${gitVisible ? styles.toggleActive : ""}`}
         onClick={onToggleGit}
         onDoubleClick={() => onFloatPanel?.("git")}
@@ -112,6 +132,12 @@ export default function Toolbar({
       {onNewTerminal && (
         <button className={styles.toggleBtn} onClick={onNewTerminal} title="novo terminal">
           <Plus size={10} /><Terminal size={14} />
+        </button>
+      )}
+
+      {hasFloatingPanels && onResetLayout && (
+        <button className={styles.resetBtn} onClick={onResetLayout} title="resetar layout padrão">
+          <LayoutDashboard size={14} />
         </button>
       )}
 

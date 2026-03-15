@@ -1,3 +1,13 @@
+/**
+ * Hook para o sistema de anotações colaborativas.
+ *
+ * Identifica o usuário automaticamente por machine hash (sem login) e
+ * gerencia CRUD de anotações vinculadas a arquivos e posições no texto.
+ *
+ * O userName vem das preferências (fonte única de verdade) e é passado
+ * para o backend na identificação — assim o nome exibido nas anotações
+ * é sempre o mais atual configurado pelo usuário.
+ */
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
@@ -16,7 +26,7 @@ export function useAnnotations(userName?: string) {
   const [annotations, setAnnotations] = useState<Annotation[]>([]);
   const [visible, setVisible] = useState(false);
 
-  // pegar machine ID — nome sempre vem das prefs (single source of truth)
+  // Identificação por machine hash — nome sempre vem das prefs
   useEffect(() => {
     if (!userName) return;
     identifyUser(userName).then((u) => setUserId(u.id)).catch(() => {});
@@ -26,7 +36,7 @@ export function useAnnotations(userName?: string) {
     try {
       const data = await fetchAnnotations();
       setAnnotations(data);
-    } catch { /* silently fail */ }
+    } catch { /* mantém lista anterior se falhar */ }
   }, []);
 
   useEffect(() => { loadAnnotations(); }, [loadAnnotations]);

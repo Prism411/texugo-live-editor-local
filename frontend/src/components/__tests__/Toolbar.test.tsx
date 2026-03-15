@@ -6,10 +6,16 @@ const defaultProps = {
   activeFile: null as string | null,
   isCompiling: false,
   hasUnsavedChanges: false,
-  pdfUrl: null as string | null,
   onCompile: vi.fn(),
   onSave: vi.fn(),
   onRefreshTree: vi.fn(),
+  onOpenSettings: vi.fn(),
+  onToggleGit: vi.fn(),
+  onToggleAnnotations: vi.fn(),
+  onToggleConsole: vi.fn(),
+  gitVisible: false,
+  annotationsVisible: false,
+  consoleVisible: false,
 };
 
 describe("Toolbar", () => {
@@ -71,22 +77,50 @@ describe("Toolbar", () => {
     expect(onCompile).toHaveBeenCalledOnce();
   });
 
-  it("mostra link de download quando pdfUrl está disponível", () => {
-    render(<Toolbar {...defaultProps} pdfUrl="http://test/api/compile/pdf/doc.pdf" />);
-    const link = screen.getByTitle("baixar pdf");
-    expect(link).toHaveAttribute("href", "http://test/api/compile/pdf/doc.pdf");
-    expect(link).toHaveAttribute("download");
-  });
-
-  it("não mostra link de download sem pdf", () => {
-    render(<Toolbar {...defaultProps} />);
-    expect(screen.queryByTitle("baixar pdf")).not.toBeInTheDocument();
-  });
-
   it("chama onRefreshTree ao clicar no botão de atualizar", () => {
     const onRefresh = vi.fn();
     render(<Toolbar {...defaultProps} onRefreshTree={onRefresh} />);
-    fireEvent.click(screen.getByTitle("atualizar árvore de arquivos"));
+    fireEvent.click(screen.getByTitle("atualizar árvore"));
     expect(onRefresh).toHaveBeenCalledOnce();
+  });
+
+  it("chama onOpenSettings ao clicar no botão de configurações", () => {
+    const onSettings = vi.fn();
+    render(<Toolbar {...defaultProps} onOpenSettings={onSettings} />);
+    fireEvent.click(screen.getByTitle("configurações"));
+    expect(onSettings).toHaveBeenCalledOnce();
+  });
+
+  it("mostra nome do projeto quando fornecido", () => {
+    render(<Toolbar {...defaultProps} projectName="meu-projeto" />);
+    expect(screen.getByText("meu-projeto")).toBeInTheDocument();
+  });
+
+  it("mostra botão de reset layout quando há painéis flutuantes", () => {
+    const onReset = vi.fn();
+    render(<Toolbar {...defaultProps} hasFloatingPanels={true} onResetLayout={onReset} />);
+    const resetBtn = screen.getByTitle("resetar layout padrão");
+    expect(resetBtn).toBeInTheDocument();
+    fireEvent.click(resetBtn);
+    expect(onReset).toHaveBeenCalledOnce();
+  });
+
+  it("não mostra botão de reset quando tudo está acoplado", () => {
+    render(<Toolbar {...defaultProps} hasFloatingPanels={false} />);
+    expect(screen.queryByTitle("resetar layout padrão")).not.toBeInTheDocument();
+  });
+
+  it("tem botão para desacoplar arquivos", () => {
+    const onFloat = vi.fn();
+    render(<Toolbar {...defaultProps} onFloatPanel={onFloat} />);
+    fireEvent.click(screen.getByTitle("desacoplar/acoplar arquivos"));
+    expect(onFloat).toHaveBeenCalledWith("files");
+  });
+
+  it("tem botão para desacoplar editor", () => {
+    const onFloat = vi.fn();
+    render(<Toolbar {...defaultProps} onFloatPanel={onFloat} />);
+    fireEvent.click(screen.getByTitle("desacoplar/acoplar editor"));
+    expect(onFloat).toHaveBeenCalledWith("editor");
   });
 });

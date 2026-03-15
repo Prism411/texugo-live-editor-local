@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from "react";
 import dynamic from "next/dynamic";
-import { X, Home, ScrollText } from "lucide-react";
+import { Home, ScrollText, FolderTree, Code2 } from "lucide-react";
 import PanelHeader from "@/components/PanelHeader";
 import type { TextSelection } from "@/components/Editor";
 import AnnotationPopup from "@/components/AnnotationPopup";
@@ -22,23 +22,18 @@ import { usePreferences } from "@/hooks/usePreferences";
 import { useAnnotations } from "@/hooks/useAnnotations";
 import { useFileSync } from "@/hooks/useFileSync";
 import { useFloatingPanels } from "@/hooks/useFloatingPanels";
+import type { PanelId } from "@/hooks/useFloatingPanels";
 import type { EditorStatus, Annotation } from "@/types";
 import styles from "./page.module.css";
 
 const Editor = dynamic(() => import("@/components/Editor"), { ssr: false });
 
-const STATUS_LABELS: Record<EditorStatus, string> = {
-  idle: "pronto",
-  saved: "salvo",
-  compiled: "compilado",
-  error: "erro",
-};
-
-const STATUS_STYLES: Record<EditorStatus, string> = {
-  idle: "",
-  saved: styles.statusSuccess,
-  compiled: styles.statusSuccess,
-  error: styles.statusError,
+/** Fonte única para label + estilo de cada status do editor. */
+const STATUS_MAP: Record<EditorStatus, { label: string; style: string }> = {
+  idle: { label: "pronto", style: "" },
+  saved: { label: "salvo", style: styles.statusSuccess },
+  compiled: { label: "compilado", style: styles.statusSuccess },
+  error: { label: "erro", style: styles.statusError },
 };
 
 export default function HomePage() {
@@ -61,6 +56,7 @@ export default function HomePage() {
   const [hoverPos, setHoverPos] = useState<{ top: number; left: number } | null>(null);
   const [scrollToPos, setScrollToPos] = useState<number | null>(null);
   const [terminals, setTerminals] = useState<{ id: string; x: number; y: number; w: number; h: number }[]>([]);
+
   const addTerminal = useCallback(() => {
     setTerminals((prev) => [...prev, {
       id: `${prev.length + 1}`,
@@ -95,15 +91,40 @@ export default function HomePage() {
     }
   }, [pendingSelection]);
 
-  const statusLabel =
-    editor.status === "idle" && editor.hasUnsavedChanges
-      ? "não salvo"
-      : STATUS_LABELS[editor.status];
+  const { label: statusLabel, style: statusStyle } = (() => {
+    if (editor.status === "idle" && editor.hasUnsavedChanges)
+      return { label: "não salvo", style: "" };
+    if (editor.isCompiling && editor.status === "idle")
+      return { label: STATUS_MAP.idle.label, style: styles.statusCompiling };
+    return STATUS_MAP[editor.status];
+  })();
 
-  const statusStyle =
-    editor.isCompiling && editor.status === "idle"
-      ? styles.statusCompiling
-      : STATUS_STYLES[editor.status];
+  // --- shared annotation add handler (DRY: usado pelo docked e floating) ---
+  const handleAnnotationAdd = useCallback((comment: string, selection: TextSelection | null) => {
+    if (editor.activeFile && selection) {
+      ann.addAnnotation(editor.activeFile, comment, {
+        line: selection.lineFrom,
+        lineEnd: selection.lineTo,
+        charFrom: selection.from,
+        charTo: selection.to,
+        selectedText: selection.text,
+      });
+    }
+  }, [editor.activeFile, ann]);
+
+  const annotationsPanelProps = {
+    annotations: ann.annotations,
+    currentFile: editor.activeFile,
+    pendingSelection,
+    onAdd: handleAnnotationAdd,
+    onResolve: ann.resolve,
+    onDelete: ann.remove,
+    onGoTo: (pos: number) => setScrollToPos(pos),
+    onClearSelection: () => setPendingSelection(null),
+    onFloat: () => fp.toggleMode("annotations"),
+    onDock: () => fp.toggleMode("annotations"),
+    onClose: ann.toggle,
+  };
 
   const settingsPanelProps = {
     prefs,
@@ -127,6 +148,80 @@ export default function HomePage() {
       setTimeout(() => editor.handleFileSelect("main.tex"), 200);
     }
   };
+
+  // --- conteúdo reutilizável dos painéis (DRY: evita duplicar entre docked e floating) ---
+
+  const filesContent = (isFloating?: boolean) => (
+    <div className={styles.filesPanel} style={isFloating ? { height: "100%" } : undefined}>
+      <PanelHeader
+        title="arquivos" icon={<FolderTree size={12} />}
+        isFloating={isFloating}
+        onFloat={!isFloating ? () => fp.toggleMode("files") : undefined}
+        onDock={isFloating ? () => fp.toggleMode("files") : undefined}
+      />
+      <FileExplorer
+        tree={editor.tree}
+        activeFile={editor.activeFile}
+        onFileSelect={editor.handleFileSelect}
+      />
+    </div>
+  );
+
+  const editorContent = (isFloating?: boolean) => (
+    <div className={`${styles.editorInner} ${editor.externalFlash ? styles.externalFlash : ""}`} style={isFloating ? { height: "100%" } : undefined}>
+      <PanelHeader
+        title={editor.activeFile || "editor"} icon={<Code2 size={12} />}
+        isFloating={isFloating}
+        onFloat={!isFloating ? () => fp.toggleMode("editor") : undefined}
+        onDock={isFloating ? () => fp.toggleMode("editor") : undefined}
+      />
+      {editor.externalChange && (
+        <div className={styles.externalChangeBar}>
+          <span>arquivo alterado externamente</span>
+          <button onClick={editor.reloadFromDisk}>recarregar</button>
+          <button onClick={editor.dismissExternalChange}>manter local</button>
+        </div>
+      )}
+      {editor.activeFile ? (
+        <Editor
+          content={editor.content}
+          onChange={editor.setContent}
+          onSave={editor.handleSave}
+          onAnnotate={handleAnnotate}
+          onAnnotationHover={handleAnnotationHover}
+          annotations={ann.annotations}
+          scrollToPos={scrollToPos}
+          fontSize={prefs.fontSize}
+          fontFamily={prefs.fontFamily}
+          syntaxColors={prefs.syntaxColors}
+          annotationColor={prefs.annotationColor}
+        />
+      ) : (
+        <div className={styles.placeholder}>
+          selecione um arquivo para editar
+        </div>
+      )}
+    </div>
+  );
+
+  const logContent = (isFloating?: boolean) => (
+    <div className={editor.logIsError ? styles.logPanelError : styles.logPanel} style={isFloating ? { height: "100%" } : undefined}>
+      <PanelHeader
+        title="log" icon={<ScrollText size={12} />}
+        isFloating={isFloating}
+        onFloat={!isFloating ? () => fp.toggleMode("console") : undefined}
+        onDock={isFloating ? () => fp.toggleMode("console") : undefined}
+        onClose={editor.toggleLog}
+      >
+        {editor.logIsError && <span style={{ color: "var(--error)", fontSize: 10 }}>erro</span>}
+      </PanelHeader>
+      <div className={styles.logContent}>
+        {editor.log || "sem output"}
+      </div>
+    </div>
+  );
+
+  // --- home view ---
 
   if (ws.view === "home") {
     return (
@@ -163,12 +258,12 @@ export default function HomePage() {
             title="selecionar pasta padrão de projetos"
           />
         )}
-        {settingsOpen && (
-          <SettingsPanel {...settingsPanelProps} />
-        )}
+        {settingsOpen && <SettingsPanel {...settingsPanelProps} />}
       </div>
     );
   }
+
+  // --- editor view ---
 
   return (
     <div className={styles.app}>
@@ -184,11 +279,13 @@ export default function HomePage() {
         onToggleGit={() => setGitVisible((v) => !v)}
         onToggleAnnotations={ann.toggle}
         onToggleConsole={editor.toggleLog}
-        onFloatPanel={(id) => fp.toggleMode(id as "git" | "annotations" | "console" | "pdf")}
+        onFloatPanel={(id) => fp.toggleMode(id as PanelId)}
         onNewTerminal={addTerminal}
+        onResetLayout={fp.resetLayout}
         gitVisible={gitVisible}
         annotationsVisible={ann.visible}
         consoleVisible={editor.logVisible}
+        hasFloatingPanels={fp.hasFloating}
         extraLeft={
           <button className={styles.homeBtn} onClick={ws.goHome} title="voltar à homepage">
             <Home size={14} />
@@ -197,91 +294,40 @@ export default function HomePage() {
       />
 
       <div className={styles.mainContent}>
-        <div className={styles.sidebar}>
-          <FileExplorer
-            tree={editor.tree}
-            activeFile={editor.activeFile}
-            onFileSelect={editor.handleFileSelect}
-          />
-        </div>
+        {/* Sidebar de arquivos — docked */}
+        {fp.panels.files.mode === "docked" && (
+          <div className={styles.sidebar}>
+            {filesContent()}
+          </div>
+        )}
 
-        <div className={`${styles.editorPanel} ${editor.externalFlash ? styles.externalFlash : ""}`}>
-          {editor.externalChange && (
-            <div className={styles.externalChangeBar}>
-              <span>arquivo alterado externamente</span>
-              <button onClick={editor.reloadFromDisk}>recarregar</button>
-              <button onClick={editor.dismissExternalChange}>manter local</button>
-            </div>
-          )}
-          {editor.activeFile ? (
-            <Editor
-              content={editor.content}
-              onChange={editor.setContent}
-              onSave={editor.handleSave}
-              onAnnotate={handleAnnotate}
-              onAnnotationHover={handleAnnotationHover}
-              annotations={ann.annotations}
-              scrollToPos={scrollToPos}
-              fontSize={prefs.fontSize}
-              fontFamily={prefs.fontFamily}
-              syntaxColors={prefs.syntaxColors}
-              annotationColor={prefs.annotationColor}
-            />
-          ) : (
-            <div className={styles.placeholder}>
-              selecione um arquivo para editar
-            </div>
-          )}
-        </div>
+        {/* Editor — docked */}
+        {fp.panels.editor.mode === "docked" && (
+          <div className={styles.editorPanel}>
+            {editorContent()}
+          </div>
+        )}
 
+        {/* PDF — docked */}
         {fp.panels.pdf.mode === "docked" && (
           <div className={styles.pdfPanel}>
             <PdfViewer pdfUrl={editor.pdfUrl} isCompiling={editor.isCompiling} />
           </div>
         )}
 
+        {/* Git — docked */}
         {gitVisible && fp.panels.git.mode === "docked" && (
           <GitPanel onLog={editor.updateLog} onFloat={() => fp.toggleMode("git")} onClose={() => setGitVisible(false)} />
         )}
 
+        {/* Annotations — docked */}
         {ann.visible && fp.panels.annotations.mode === "docked" && (
-          <AnnotationsPanel
-            annotations={ann.annotations}
-            currentFile={editor.activeFile}
-            pendingSelection={pendingSelection}
-            onAdd={(comment, selection) => {
-              if (editor.activeFile && selection) {
-                ann.addAnnotation(editor.activeFile, comment, {
-                  line: selection.lineFrom,
-                  lineEnd: selection.lineTo,
-                  charFrom: selection.from,
-                  charTo: selection.to,
-                  selectedText: selection.text,
-                });
-              }
-            }}
-            onResolve={ann.resolve}
-            onDelete={ann.remove}
-            onGoTo={(pos) => setScrollToPos(pos)}
-            onClearSelection={() => setPendingSelection(null)}
-            onFloat={() => fp.toggleMode("annotations")}
-            onDock={() => fp.toggleMode("annotations")}
-            onClose={ann.toggle}
-            isFloating={fp.panels.annotations.mode === "floating"}
-          />
+          <AnnotationsPanel {...annotationsPanelProps} isFloating={false} />
         )}
       </div>
 
-      {editor.logVisible && fp.panels.console.mode === "docked" && (
-        <div className={editor.logIsError ? styles.logPanelError : styles.logPanel}>
-          <PanelHeader title="log" icon={<ScrollText size={12} />} onFloat={() => fp.toggleMode("console")} onClose={editor.toggleLog}>
-            {editor.logIsError && <span style={{ color: "var(--error)", fontSize: 10 }}>erro</span>}
-          </PanelHeader>
-          <div className={styles.logContent}>
-            {editor.log || "sem output"}
-          </div>
-        </div>
-      )}
+      {/* Log — docked */}
+      {editor.logVisible && fp.panels.console.mode === "docked" && logContent()}
 
       <div className={styles.statusBar}>
         <span className={statusStyle}>{statusLabel}</span>
@@ -292,6 +338,7 @@ export default function HomePage() {
         </div>
       </div>
 
+      {/* --- Annotation popups --- */}
       {popupPos && pendingSelection && (
         <AnnotationPopup
           isCreating
@@ -299,22 +346,13 @@ export default function HomePage() {
           top={popupPos.top}
           left={Math.min(popupPos.left, window.innerWidth - 300)}
           onCreate={(comment) => {
-            if (editor.activeFile) {
-              ann.addAnnotation(editor.activeFile, comment, {
-                line: pendingSelection.lineFrom,
-                lineEnd: pendingSelection.lineTo,
-                charFrom: pendingSelection.from,
-                charTo: pendingSelection.to,
-                selectedText: pendingSelection.text,
-              });
-            }
+            handleAnnotationAdd(comment, pendingSelection);
             setPendingSelection(null);
             setPopupPos(null);
           }}
           onClose={() => { setPendingSelection(null); setPopupPos(null); }}
         />
       )}
-
       {hoveredAnnotation && hoverPos && !pendingSelection && (
         <AnnotationPopup
           annotation={hoveredAnnotation}
@@ -328,7 +366,17 @@ export default function HomePage() {
         />
       )}
 
-      {/* floating panels */}
+      {/* --- Floating panels --- */}
+      {fp.panels.files.mode === "floating" && (
+        <FloatingWindow {...fp.getProps("files")}>
+          {filesContent(true)}
+        </FloatingWindow>
+      )}
+      {fp.panels.editor.mode === "floating" && (
+        <FloatingWindow {...fp.getProps("editor")}>
+          {editorContent(true)}
+        </FloatingWindow>
+      )}
       {fp.panels.pdf.mode === "floating" && (
         <FloatingWindow {...fp.getProps("pdf")}>
           <PdfViewer pdfUrl={editor.pdfUrl} isCompiling={editor.isCompiling} />
@@ -341,40 +389,16 @@ export default function HomePage() {
       )}
       {ann.visible && fp.panels.annotations.mode === "floating" && (
         <FloatingWindow {...fp.getProps("annotations")}>
-          <AnnotationsPanel
-            annotations={ann.annotations} currentFile={editor.activeFile}
-            pendingSelection={pendingSelection}
-            onAdd={(comment, selection) => {
-              if (editor.activeFile && selection) {
-                ann.addAnnotation(editor.activeFile, comment, {
-                  line: selection.lineFrom, lineEnd: selection.lineTo,
-                  charFrom: selection.from, charTo: selection.to, selectedText: selection.text,
-                });
-              }
-            }}
-            onResolve={ann.resolve} onDelete={ann.remove}
-            onGoTo={(pos) => setScrollToPos(pos)}
-            onClearSelection={() => setPendingSelection(null)}
-            onFloat={() => fp.toggleMode("annotations")}
-            onDock={() => fp.toggleMode("annotations")}
-            onClose={ann.toggle}
-            isFloating
-          />
+          <AnnotationsPanel {...annotationsPanelProps} isFloating />
         </FloatingWindow>
       )}
-
       {editor.logVisible && fp.panels.console.mode === "floating" && (
         <FloatingWindow {...fp.getProps("console")}>
-          <div className={editor.logIsError ? styles.logPanelError : styles.logPanel} style={{ height: "100%" }}>
-            <PanelHeader title="log" icon={<ScrollText size={12} />} onDock={() => fp.toggleMode("console")} onClose={editor.toggleLog} isFloating />
-            <div className={styles.logContent}>
-              {editor.log || "sem output"}
-            </div>
-          </div>
+          {logContent(true)}
         </FloatingWindow>
       )}
 
-      {/* terminais flutuantes */}
+      {/* --- Terminais flutuantes --- */}
       {terminals.map((t) => (
         <FloatingWindow
           key={t.id}
@@ -389,9 +413,7 @@ export default function HomePage() {
         </FloatingWindow>
       ))}
 
-      {settingsOpen && (
-        <SettingsPanel {...settingsPanelProps} />
-      )}
+      {settingsOpen && <SettingsPanel {...settingsPanelProps} />}
     </div>
   );
 }
