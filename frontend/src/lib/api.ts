@@ -1,5 +1,5 @@
 import { API_URL } from "./config";
-import type { FileNode, CompileResult, WorkspaceInfo, BrowseResult, RecentProject, Template, TexugoUser, Annotation } from "@/types";
+import type { FileNode, CompileResult, WorkspaceInfo, BrowseResult, RecentProject, Template, TexugoUser, Annotation, Preferences } from "@/types";
 
 export async function fetchFileTree(): Promise<FileNode[]> {
   const res = await fetch(`${API_URL}/api/files/tree`);
@@ -145,4 +145,22 @@ export async function resolveAnnotation(id: string): Promise<void> {
 export async function deleteAnnotation(id: string): Promise<void> {
   const res = await fetch(`${API_URL}/api/annotations/${id}`, { method: "DELETE" });
   if (!res.ok) throw new Error("Failed to delete annotation");
+}
+
+// --- preferences ---
+
+export async function fetchPreferences(): Promise<Preferences> {
+  const res = await fetch(`${API_URL}/api/preferences`);
+  if (!res.ok) throw new Error("Failed to fetch preferences");
+  return res.json();
+}
+
+export async function updatePreferences(prefs: Partial<Preferences>): Promise<Preferences> {
+  const res = await fetch(`${API_URL}/api/preferences`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ preferences: prefs }),
+  });
+  if (!res.ok) throw new Error("Failed to update preferences");
+  return res.json();
 }

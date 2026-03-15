@@ -17,6 +17,38 @@ export type EditorStatus = "idle" | "saved" | "compiled" | "error";
 
 export type CompileMode = "manual" | "on-save" | "auto";
 
+export interface SyntaxColors {
+  command: string;
+  bold: string;
+  italic: string;
+  heading: string;
+  comment: string;
+  math: string;
+  bracket: string;
+  environment: string;
+  string: string;
+  number: string;
+}
+
+export interface EditorTheme {
+  background: string;
+  foreground: string;
+  accent: string;
+  sidebar: string;
+  border: string;
+}
+
+export interface Preferences {
+  defaultWorkspace: string;
+  userName: string;
+  syntaxColors: SyntaxColors;
+  editorTheme: EditorTheme;
+  compileMode: CompileMode;
+  compileOnOpen: boolean;
+  autoCompileDelay: number;
+  fontSize: number;
+}
+
 export interface Settings {
   compileMode: CompileMode;
   autoCompileDelay: number;
