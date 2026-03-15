@@ -139,19 +139,6 @@ export default function Editor({ content, onChange, onSave, onAnnotate, annotati
             borderBottom: "2px solid #f9e2af",
           },
         }),
-        // context menu para anotar
-        EditorView.domEventHandlers({
-          contextmenu: (event, view) => {
-            const { from, to } = view.state.selection.main;
-            if (from === to) return false;
-            event.preventDefault();
-            const text = view.state.sliceDoc(from, to);
-            const lineFrom = view.state.doc.lineAt(from).number;
-            const lineTo = view.state.doc.lineAt(to).number;
-            onAnnotateRef.current?.({ from, to, text, lineFrom, lineTo });
-            return true;
-          },
-        }),
       ],
     });
 
@@ -159,6 +146,27 @@ export default function Editor({ content, onChange, onSave, onAnnotate, annotati
     viewRef.current = view;
     return () => { view.destroy(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // context menu para anotar texto selecionado
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const handler = (e: MouseEvent) => {
+      const view = viewRef.current;
+      if (!view) return;
+      const { from, to } = view.state.selection.main;
+      if (from === to) return; // sem seleção, menu nativo
+      e.preventDefault();
+      const text = view.state.sliceDoc(from, to);
+      const lineFrom = view.state.doc.lineAt(from).number;
+      const lineTo = view.state.doc.lineAt(to).number;
+      onAnnotateRef.current?.({ from, to, text, lineFrom, lineTo });
+    };
+
+    el.addEventListener("contextmenu", handler);
+    return () => el.removeEventListener("contextmenu", handler);
   }, []);
 
   // atualizar cores
