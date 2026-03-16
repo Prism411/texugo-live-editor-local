@@ -98,7 +98,7 @@ texugo-live-editor/
 ## Fluxo do Usuário
 
 1. `docker compose up` → sobe frontend + backend
-2. Abre `http://localhost:3000`
+2. Abre `http://localhost:3500`
 3. Vê a árvore de arquivos da pasta montada
 4. Clica num `.tex` → abre no editor CodeMirror
 5. Edita → salva (Ctrl+S ou auto-save)
@@ -108,6 +108,6 @@ texugo-live-editor/
 
 ## Porta e Volumes
 
-- Frontend: `localhost:3000`
-- Backend: `localhost:8000`
+- Frontend: `localhost:3500`
+- Backend: `localhost:8500`
 - Volume: pasta local montada em `/workspace` no container backend

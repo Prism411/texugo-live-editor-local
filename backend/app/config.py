@@ -6,7 +6,7 @@ from pathlib import Path
 
 WORKSPACE_DIR = Path(os.getenv("WORKSPACE_DIR", "/workspace"))
 
-CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",")
+CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:3500").split(",")
 
 # --- Collaboration ---
 COLLAB_ENABLED = os.getenv("COLLAB_ENABLED", "false").lower() in ("true", "1", "yes")

@@ -11,7 +11,7 @@
 function getApiUrl(): string {
   // SSR/build-time: usa env var
   if (typeof window === "undefined") {
-    return process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+    return process.env.NEXT_PUBLIC_API_URL || "http://localhost:8500";
   }
 
   // Runtime: se env var foi definida E não é localhost, respeitar
@@ -23,7 +23,7 @@ function getApiUrl(): string {
   // Derivar do hostname atual do browser (funciona em LAN)
   const proto = window.location.protocol;
   const host = window.location.hostname;
-  const port = "8000"; // backend sempre em 8000
+  const port = "8500"; // backend sempre em 8500
   return `${proto}//${host}:${port}`;
 }
 

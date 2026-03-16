@@ -60,15 +60,15 @@ WORKSPACE_PATH=$(pwd)/_workspace docker compose -f docker-compose.dev.yml up --b
 WORKSPACE_PATH=$(pwd)/_workspace docker compose up --build
 ```
 
-Acesse `http://localhost:3000`
+Acesse `http://localhost:3500`
 
 ### Variáveis de ambiente
 
 | Variável | Padrão | Descrição |
 |----------|--------|-----------|
 | `WORKSPACE` / `WORKSPACE_PATH` | `./_workspace` | Diretório local montado como workspace de arquivos `.tex` |
-| `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | URL da API (backend) para o frontend |
-| `CORS_ORIGINS` | `http://localhost:3000` | Origens permitidas pelo CORS |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:8500` | URL da API (backend) para o frontend |
+| `CORS_ORIGINS` | `http://localhost:3500` | Origens permitidas pelo CORS |
 | `COLLAB_ENABLED` | `false` | Habilita colaboração em tempo real via Yjs (LAN) |
 | `COLLAB_HOST_IP` | _(vazio)_ | IP do host para modo colaborativo |
 
@@ -110,7 +110,7 @@ make test-frontend
 ## Arquitetura
 
 ```
-browser → Next.js (3000) → FastAPI (8000) → Tectonic → PDF
+browser → Next.js (3500) → FastAPI (8500) → Tectonic → PDF
                                 ↕
                         volume mount local
 ```

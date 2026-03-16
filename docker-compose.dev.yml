@@ -4,7 +4,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile.dev
     ports:
-      - "3000:3000"
+      - "3510:3000"
     volumes:
       - ./frontend/src:/app/src
       - ./frontend/public:/app/public
@@ -12,14 +12,14 @@ services:
       backend:
         condition: service_healthy
     environment:
-      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:8510}
 
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile.dev
     ports:
-      - "8000:8000"
+      - "8510:8000"
     volumes:
       - ./backend/app:/app/app
       - ./backend/templates:/app/templates
@@ -34,7 +34,7 @@ services:
       - ${HOME}/.gitconfig:/root/.gitconfig:ro
     environment:
       - WORKSPACE_DIR=/workspace
-      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:3000}
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:3510}
       - HOST_HOME=/host-home
       - PATH=/usr/local/bin:/usr/bin:/bin:/root/.local/share/claude/versions/current
       - COLLAB_ENABLED=${COLLAB_ENABLED:-false}
