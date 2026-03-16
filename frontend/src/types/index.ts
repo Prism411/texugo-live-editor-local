@@ -50,6 +50,8 @@ export interface Preferences {
   fontFamily: string;
   annotationColor: string;
   showAnnotationOnHover: boolean;
+  showCollabCursors: boolean;
+  showNotifications: boolean;
 }
 
 export interface WorkspaceInfo {

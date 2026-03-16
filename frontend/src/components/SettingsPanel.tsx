@@ -213,6 +213,36 @@ export default function SettingsPanel({
             </div>
           </div>
 
+          {/* notificações */}
+          <div className={styles.section}>
+            <h3 className={styles.sectionTitle}>notificações</h3>
+            <div className={styles.field}>
+              <label className={styles.checkboxLabel}>
+                <input
+                  type="checkbox"
+                  checked={prefs.showNotifications}
+                  onChange={(e) => onUpdatePref("showNotifications", e.target.checked)}
+                />
+                mostrar notificações (toasts)
+              </label>
+            </div>
+          </div>
+
+          {/* colaboração */}
+          <div className={styles.section}>
+            <h3 className={styles.sectionTitle}>colaboração</h3>
+            <div className={styles.field}>
+              <label className={styles.checkboxLabel}>
+                <input
+                  type="checkbox"
+                  checked={prefs.showCollabCursors}
+                  onChange={(e) => onUpdatePref("showCollabCursors", e.target.checked)}
+                />
+                mostrar cursores de outros usuários
+              </label>
+            </div>
+          </div>
+
           {/* cores de sintaxe */}
           <div className={styles.section}>
             <h3 className={styles.sectionTitle}>cores de sintaxe</h3>

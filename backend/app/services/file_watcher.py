@@ -5,14 +5,16 @@ e notificar todos os clientes conectados. Implementa três camadas de proteção
 contra notificações excessivas:
 
 1. Filtro de extensão: ignora arquivos auxiliares do LaTeX (.aux, .log, .out, etc)
-2. Debounce (1.5s): aguarda estabilização antes de notificar (evita N eventos
-   durante um único save que gera múltiplas escritas no FS)
-3. Cooldown (1s por arquivo): impede broadcast repetido do mesmo arquivo em
-   menos de 1 segundo (proteção extra para editores que fazem write+rename)
+2. Debounce diferenciado: 300ms para edits em .tex/.bib/.md (low-latency sync),
+   1500ms para create/delete/move (eventos estruturais)
+3. Cooldown (0.5s por arquivo): impede broadcast repetido do mesmo arquivo
 
 O self-write tracking evita que escritas feitas pelo próprio editor (via API)
 gerem notificações — sem isso, salvar um arquivo pelo editor causaria
 um loop: save → watcher → WebSocket → frontend recarrega → salva de novo.
+
+Quando collab mode (Yjs) está ativo, external changes atualizam o Y.Doc
+ao invés de broadcast simples.
 """
 
 import asyncio
@@ -28,9 +30,19 @@ from app import config
 IGNORE_EXTENSIONS = {".aux", ".log", ".out", ".toc", ".bbl", ".blg", ".fls",
                      ".fdb_latexmk", ".synctex.gz", ".pdf"}
 
-# Tempo de espera antes de notificar (ms). 1.5s é suficiente para cobrir
-# a maioria dos editores que fazem write-to-temp + rename.
-DEBOUNCE_MS = 1500
+# Extensões de conteúdo editável — debounce rápido (300ms)
+FAST_DEBOUNCE_EXTENSIONS = {".tex", ".bib", ".md", ".txt", ".sty", ".cls"}
+
+# Debounce rápido para edits em arquivos de conteúdo
+DEBOUNCE_FAST_MS = 300
+# Debounce lento para create/delete/move (eventos estruturais)
+DEBOUNCE_SLOW_MS = 1500
+
+# Cooldown entre broadcasts do mesmo arquivo
+COOLDOWN_S = 0.5
+
+# Limite de tamanho para incluir conteúdo inline no WS message (500KB)
+INLINE_CONTENT_MAX_BYTES = 500 * 1024
 
 
 class _Handler(FileSystemEventHandler):
@@ -61,6 +73,8 @@ class WorkspaceWatcher:
         # Timestamp do último broadcast por arquivo (cooldown)
         self._last_broadcast: dict[str, float] = {}
         self._loop: asyncio.AbstractEventLoop | None = None
+        # Referência ao collab_manager (injetada quando collab ativo)
+        self._collab_manager = None
 
     async def start(self, path: Path):
         self._loop = asyncio.get_event_loop()
@@ -104,6 +118,19 @@ class WorkspaceWatcher:
         """
         self._self_writes[path] = time.time()
 
+    def set_collab_manager(self, manager):
+        """Injeta referência ao collab_manager para atualizar Y.Doc em external changes."""
+        self._collab_manager = manager
+
+    def _get_debounce_ms(self, file_path: str, event_type: str) -> int:
+        """Retorna debounce em ms: rápido para edits de conteúdo, lento para estruturais."""
+        if event_type in ("created", "deleted", "moved"):
+            return DEBOUNCE_SLOW_MS
+        suffix = Path(file_path).suffix.lower()
+        if suffix in FAST_DEBOUNCE_EXTENSIONS:
+            return DEBOUNCE_FAST_MS
+        return DEBOUNCE_SLOW_MS
+
     def _schedule_notify(self, file_path: str, event_type: str, is_dir: bool):
         """Chamado pelo Watchdog (thread separada) — agenda notificação no event loop."""
         if not self._loop:
@@ -122,17 +149,27 @@ class WorkspaceWatcher:
         """Reagenda o broadcast se outro evento chegar antes do timeout."""
         if file_path in self._debounce_timers:
             self._debounce_timers[file_path].cancel()
+        debounce_ms = self._get_debounce_ms(file_path, event_type)
         self._debounce_timers[file_path] = self._loop.call_later(
-            DEBOUNCE_MS / 1000,
+            debounce_ms / 1000,
             lambda: asyncio.ensure_future(self._broadcast(file_path, event_type, is_dir)),
         )
 
+    def _read_inline_content(self, file_path: str) -> str | None:
+        """Lê conteúdo do arquivo se < 500KB para enviar inline via WS."""
+        try:
+            p = Path(file_path)
+            if not p.is_file() or p.stat().st_size > INLINE_CONTENT_MAX_BYTES:
+                return None
+            return p.read_text(encoding="utf-8", errors="replace")
+        except Exception:
+            return None
+
     async def _broadcast(self, file_path: str, event_type: str, is_dir: bool):
         """Envia notificação para todos os clientes WebSocket conectados."""
-        # Cooldown: não notificar o mesmo arquivo mais de 1x por segundo
         now = time.time()
         last = self._last_broadcast.get(file_path, 0)
-        if now - last < 1.0:
+        if now - last < COOLDOWN_S:
             return
         self._last_broadcast[file_path] = now
 
@@ -141,9 +178,23 @@ class WorkspaceWatcher:
         except ValueError:
             rel_path = Path(file_path).name
 
+        # Se collab ativo, external changes atualizam Y.Doc
+        if self._collab_manager and event_type == "modified" and not is_dir:
+            try:
+                await self._collab_manager.apply_external_change(rel_path, file_path)
+            except Exception as e:
+                print(f"[watcher] collab external change error: {e}", flush=True)
+
         # tree_changed para create/delete (afeta a árvore); file_changed para edits
         msg_type = "tree_changed" if is_dir or event_type in ("created", "deleted") else "file_changed"
-        message = {"type": msg_type, "path": rel_path, "event": event_type}
+        message: dict = {"type": msg_type, "path": rel_path, "event": event_type}
+
+        # Incluir conteúdo inline para file_changed (evita HTTP round-trip no frontend)
+        if msg_type == "file_changed" and event_type == "modified":
+            content = self._read_inline_content(file_path)
+            if content is not None:
+                message["content"] = content
+
         print(f"[watcher] {msg_type}: {rel_path} → {len(self._connections)} clients", flush=True)
 
         dead = set()

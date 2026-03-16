@@ -7,6 +7,8 @@
  * O userName vem das preferências (fonte única de verdade) e é passado
  * para o backend na identificação — assim o nome exibido nas anotações
  * é sempre o mais atual configurado pelo usuário.
+ *
+ * Notifica outros clientes via WS broadcast quando muta annotations.
  */
 "use client";
 
@@ -21,7 +23,7 @@ import {
 } from "@/lib/api";
 import type { Annotation, TexugoUser } from "@/types";
 
-export function useAnnotations(userName?: string) {
+export function useAnnotations(userName?: string, broadcastChange?: () => void) {
   const [userId, setUserId] = useState<string | null>(null);
   const [annotations, setAnnotations] = useState<Annotation[]>([]);
   const [visible, setVisible] = useState(false);
@@ -41,6 +43,10 @@ export function useAnnotations(userName?: string) {
 
   useEffect(() => { loadAnnotations(); }, [loadAnnotations]);
 
+  const notifyChange = useCallback(() => {
+    broadcastChange?.();
+  }, [broadcastChange]);
+
   const addAnnotation = useCallback(async (
     file: string, text: string,
     opts?: { line?: number; lineEnd?: number; charFrom?: number; charTo?: number; selectedText?: string },
@@ -48,23 +54,27 @@ export function useAnnotations(userName?: string) {
     if (!userId) return;
     await createAnnotation(file, text, userId, opts);
     loadAnnotations();
-  }, [userId, loadAnnotations]);
+    notifyChange();
+  }, [userId, loadAnnotations, notifyChange]);
 
   const reply = useCallback(async (parentId: string, text: string) => {
     if (!userId) return;
     await replyAnnotation(parentId, text, userId);
     loadAnnotations();
-  }, [userId, loadAnnotations]);
+    notifyChange();
+  }, [userId, loadAnnotations, notifyChange]);
 
   const resolve = useCallback(async (id: string) => {
     await resolveAnnotation(id);
     loadAnnotations();
-  }, [loadAnnotations]);
+    notifyChange();
+  }, [loadAnnotations, notifyChange]);
 
   const remove = useCallback(async (id: string) => {
     await deleteAnnotation(id);
     loadAnnotations();
-  }, [loadAnnotations]);
+    notifyChange();
+  }, [loadAnnotations, notifyChange]);
 
   const toggle = useCallback(() => {
     setVisible((prev) => !prev);

@@ -22,6 +22,8 @@ services:
     environment:
       - WORKSPACE_DIR=/workspace
       - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:3000}
+      - COLLAB_ENABLED=${COLLAB_ENABLED:-false}
+      - COLLAB_HOST_IP=${COLLAB_HOST_IP:-}
     healthcheck:
       test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
       interval: 15s

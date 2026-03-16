@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
-import { Home, ScrollText, FolderTree, Code2 } from "lucide-react";
+import { Home, ScrollText, FolderTree, Code2, Copy, Trash2 } from "lucide-react";
 import PanelHeader from "@/components/PanelHeader";
 import type { TextSelection } from "@/components/Editor";
 import AnnotationPopup from "@/components/AnnotationPopup";
@@ -21,7 +21,10 @@ import { useWorkspace } from "@/hooks/useWorkspace";
 import { usePreferences } from "@/hooks/usePreferences";
 import { useAnnotations } from "@/hooks/useAnnotations";
 import { useFileSync } from "@/hooks/useFileSync";
+import { useCollaboration } from "@/hooks/useCollaboration";
 import { useFloatingPanels } from "@/hooks/useFloatingPanels";
+import CollabUsersBar from "@/components/CollabUsersBar";
+import { ToastContainer, useToasts } from "@/components/Toast";
 import type { PanelId } from "@/hooks/useFloatingPanels";
 import type { EditorStatus, Annotation } from "@/types";
 import styles from "./page.module.css";
@@ -45,7 +48,13 @@ export default function HomePage() {
     fontSize: prefs.fontSize,
     compileOnOpen: prefs.compileOnOpen,
   });
-  const ann = useAnnotations(prefs.userName);
+  const sendMessageRef = useRef<(msg: Record<string, unknown>) => void>(() => {});
+  const broadcastAnnotation = useCallback(() => {
+    sendMessageRef.current({ type: "annotation_changed" });
+  }, []);
+  const ann = useAnnotations(prefs.userName, broadcastAnnotation);
+  const collab = useCollaboration(editor.activeFile, prefs.userName || null);
+  const { toasts, addToast, dismiss: dismissToast, dismissAll } = useToasts(prefs.showNotifications);
   const fp = useFloatingPanels();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [gitVisible, setGitVisible] = useState(false);
@@ -72,11 +81,72 @@ export default function HomePage() {
     setTerminals((prev) => prev.map((t) => t.id === id ? { ...t, ...update } : t));
   }, []);
 
-  useFileSync({
+  // Sync collab mode status — collab is active when extensions are available
+  useEffect(() => {
+    editor.setCollabMode(collab.collabEnabled && collab.collabExtensions != null);
+  }, [collab.collabEnabled, collab.collabExtensions, editor]);
+
+  // Toast de eventos collab
+  const prevCollabStatus = useRef(collab.collabStatus);
+  useEffect(() => {
+    const prev = prevCollabStatus.current;
+    prevCollabStatus.current = collab.collabStatus;
+    if (prev === collab.collabStatus) return;
+    if (collab.collabStatus === "connected" && prev !== "connected") {
+      addToast("success", "collab conectado", collab.hostIp ? `LAN: ${collab.hostIp}:3000` : undefined, 3000);
+    } else if (collab.collabStatus === "disconnected" && prev === "connected") {
+      addToast("warning", "collab desconectado", "tentando reconectar...");
+    }
+  }, [collab.collabStatus, collab.hostIp, addToast]);
+
+  // Toast quando novo usuário entra/sai
+  const prevUsersCount = useRef(collab.collabUsers.length);
+  useEffect(() => {
+    const prev = prevUsersCount.current;
+    prevUsersCount.current = collab.collabUsers.length;
+    if (prev === 0 && collab.collabUsers.length > 0) {
+      const u = collab.collabUsers[0];
+      addToast("info", `${u.name} entrou`, `editando ${editor.activeFile || ""}`, 3000);
+    } else if (prev > 0 && collab.collabUsers.length === 0) {
+      addToast("info", "todos os colaboradores sairam", undefined, 3000);
+    } else if (collab.collabUsers.length > prev && prev > 0) {
+      const newest = collab.collabUsers[collab.collabUsers.length - 1];
+      addToast("info", `${newest.name} entrou`, undefined, 2000);
+    }
+  }, [collab.collabUsers, editor.activeFile, addToast]);
+
+  const { connectionState, sendMessage } = useFileSync({
     enabled: ws.view === "editor",
-    onFileChanged: (path, event) => editor.handleExternalChange(path, event),
+    onFileChanged: (path, event, content) => editor.handleExternalChange(path, event, content),
     onTreeChanged: () => editor.loadTree(),
+    onAnnotationChanged: () => ann.loadAnnotations(),
   });
+  sendMessageRef.current = sendMessage;
+
+  // Toast quando file sync desconecta
+  const prevConnState = useRef(connectionState);
+  useEffect(() => {
+    const prev = prevConnState.current;
+    prevConnState.current = connectionState;
+    if (prev === "connected" && connectionState === "disconnected") {
+      addToast("warning", "sync desconectado", "reconectando automaticamente...", 5000);
+    } else if (prev === "disconnected" && connectionState === "connected") {
+      addToast("success", "sync reconectado", undefined, 2000);
+    }
+  }, [connectionState, addToast]);
+
+  // Toast para erros do editor (compilação, file ops)
+  const prevLogRef = useRef("");
+  useEffect(() => {
+    if (!editor.log || editor.log === prevLogRef.current) return;
+    prevLogRef.current = editor.log;
+    if (editor.logIsError) {
+      const firstLine = editor.log.split("\n")[0].slice(0, 80);
+      addToast("error", "erro", firstLine);
+    } else if (editor.status === "compiled") {
+      addToast("success", "compilado", undefined, 2000);
+    }
+  }, [editor.log, editor.logIsError, editor.status, addToast]);
 
   const handleAnnotate = useCallback((selection: TextSelection) => {
     setPendingSelection(selection);
@@ -167,6 +237,13 @@ export default function HomePage() {
     </div>
   );
 
+  const getUserCursorPosRef = useRef(collab.getUserCursorPos);
+  getUserCursorPosRef.current = collab.getUserCursorPos;
+  const handleGoToUser = useCallback((clientId: number) => {
+    const pos = getUserCursorPosRef.current(clientId);
+    if (pos != null) setScrollToPos(pos);
+  }, []);
+
   const editorContent = (isFloating?: boolean) => (
     <div className={`${styles.editorInner} ${editor.externalFlash ? styles.externalFlash : ""}`} style={isFloating ? { height: "100%" } : undefined}>
       <PanelHeader
@@ -183,19 +260,48 @@ export default function HomePage() {
         </div>
       )}
       {editor.activeFile ? (
-        <Editor
-          content={editor.content}
-          onChange={editor.setContent}
-          onSave={editor.handleSave}
-          onAnnotate={handleAnnotate}
-          onAnnotationHover={handleAnnotationHover}
-          annotations={ann.annotations}
-          scrollToPos={scrollToPos}
-          fontSize={prefs.fontSize}
-          fontFamily={prefs.fontFamily}
-          syntaxColors={prefs.syntaxColors}
-          annotationColor={prefs.annotationColor}
-        />
+        <div style={{ flex: 1, overflow: "hidden", position: "relative" }}>
+          {collab.collabEnabled && editor.collabMode && (
+            <CollabUsersBar
+              status={collab.collabStatus}
+              users={collab.collabUsers}
+              localUserName={prefs.userName}
+              localUserColor={collab.localColor}
+              showCursors={prefs.showCollabCursors}
+              onToggleCursors={(show) => updatePref("showCollabCursors", show)}
+              onGoToUser={handleGoToUser}
+              hostIp={collab.hostIp}
+            />
+          )}
+          <Editor
+            key={`${editor.activeFile}-${editor.collabMode}`}
+            content={editor.content}
+            onChange={editor.setContent}
+            onSave={async () => {
+              try {
+                if (editor.collabMode) {
+                  await collab.saveCollab();
+                  editor.handleCompile();
+                } else {
+                  await editor.handleSave();
+                }
+              } catch {
+                addToast("error", "erro ao salvar", "verifique a conexao com o servidor");
+              }
+            }}
+            onAnnotate={handleAnnotate}
+            onAnnotationHover={handleAnnotationHover}
+            annotations={ann.annotations}
+            scrollToPos={scrollToPos}
+            fontSize={prefs.fontSize}
+            fontFamily={prefs.fontFamily}
+            syntaxColors={prefs.syntaxColors}
+            annotationColor={prefs.annotationColor}
+            collabMode={editor.collabMode}
+            collabExtensions={collab.collabExtensions ?? undefined}
+            showCollabCursors={prefs.showCollabCursors}
+          />
+        </div>
       ) : (
         <div className={styles.placeholder}>
           selecione um arquivo para editar
@@ -214,6 +320,24 @@ export default function HomePage() {
         onClose={editor.toggleLog}
       >
         {editor.logIsError && <span style={{ color: "var(--error)", fontSize: 10 }}>erro</span>}
+        {editor.log && (
+          <>
+            <button
+              className={styles.logAction}
+              onClick={() => { navigator.clipboard.writeText(editor.log); addToast("info", "log copiado", undefined, 1500); }}
+              title="copiar log"
+            >
+              <Copy size={10} />
+            </button>
+            <button
+              className={styles.logAction}
+              onClick={() => editor.updateLog("", false)}
+              title="limpar log"
+            >
+              <Trash2 size={10} />
+            </button>
+          </>
+        )}
       </PanelHeader>
       <div className={styles.logContent}>
         {editor.log || "sem output"}
@@ -273,7 +397,18 @@ export default function HomePage() {
         hasUnsavedChanges={editor.hasUnsavedChanges}
         projectName={ws.workspace?.name}
         onCompile={editor.handleCompile}
-        onSave={editor.handleSave}
+        onSave={async () => {
+          try {
+            if (editor.collabMode) {
+              await collab.saveCollab();
+              editor.handleCompile();
+            } else {
+              await editor.handleSave();
+            }
+          } catch {
+            addToast("error", "erro ao salvar", "verifique a conexao com o servidor");
+          }
+        }}
         onRefreshTree={editor.loadTree}
         onOpenSettings={() => setSettingsOpen(true)}
         onToggleGit={() => setGitVisible((v) => !v)}
@@ -330,8 +465,23 @@ export default function HomePage() {
       {editor.logVisible && fp.panels.console.mode === "docked" && logContent()}
 
       <div className={styles.statusBar}>
-        <span className={statusStyle}>{statusLabel}</span>
+        <div className={styles.statusLeft}>
+          <span
+            className={styles.connectionDot}
+            data-state={connectionState}
+            title={connectionState === "connected" ? "conectado" : connectionState === "connecting" ? "conectando..." : "desconectado"}
+          />
+          <span className={statusStyle}>{statusLabel}</span>
+        </div>
         <div className={styles.statusRight}>
+          {collab.collabEnabled && (
+            <span className={styles.collabBadge} data-status={collab.collabStatus}>
+              {collab.collabUsers.length > 0 && collab.collabUsers.map((u) => (
+                <span key={u.id} className={styles.collabUserDot} style={{ background: u.color }} title={u.name} />
+              ))}
+              collab
+            </span>
+          )}
           <span className={styles.statusMode}>{prefs.compileMode}</span>
           {ann.user && <span className={styles.statusUser}>{ann.user.name}</span>}
           <span>{editor.activeFile || ""}</span>
@@ -414,6 +564,7 @@ export default function HomePage() {
       ))}
 
       {settingsOpen && <SettingsPanel {...settingsPanelProps} />}
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} onDismissAll={dismissAll} />
     </div>
   );
 }

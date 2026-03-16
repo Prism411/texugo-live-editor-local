@@ -37,6 +37,8 @@ services:
       - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:3000}
       - HOST_HOME=/host-home
       - PATH=/usr/local/bin:/usr/bin:/bin:/root/.local/share/claude/versions/current
+      - COLLAB_ENABLED=${COLLAB_ENABLED:-false}
+      - COLLAB_HOST_IP=${COLLAB_HOST_IP:-}
     healthcheck:
       test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
       interval: 10s

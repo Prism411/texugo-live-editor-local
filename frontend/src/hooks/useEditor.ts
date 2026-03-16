@@ -40,6 +40,8 @@ export interface EditorState {
   externalChange: string | null;
   /** Flash visual indicando que o arquivo foi atualizado do disco */
   externalFlash: boolean;
+  /** Modo colaborativo ativo (Y.Doc é source of truth) */
+  collabMode: boolean;
 }
 
 export interface EditorActions {
@@ -48,11 +50,12 @@ export interface EditorActions {
   handleFileSelect: (path: string) => Promise<void>;
   handleSave: () => Promise<void>;
   handleCompile: () => Promise<void>;
-  handleExternalChange: (path: string, event: string) => void;
+  handleExternalChange: (path: string, event: string, inlineContent?: string) => void;
   reloadFromDisk: () => Promise<void>;
   dismissExternalChange: () => void;
   toggleLog: () => void;
   updateLog: (msg: string, isError: boolean) => void;
+  setCollabMode: (mode: boolean) => void;
 }
 
 export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompileDelay" | "fontSize" | "compileOnOpen">): EditorState & EditorActions {
@@ -68,6 +71,7 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
   const [status, setStatus] = useState<EditorStatus>("idle");
   const [externalChange, setExternalChange] = useState<string | null>(null);
   const [externalFlash, setExternalFlash] = useState(false);
+  const [collabMode, setCollabMode] = useState(false);
 
   const hasUnsavedChanges = content !== savedContent;
   /** Guard para evitar compilações simultâneas (botão spam, on-save + auto) */
@@ -189,17 +193,26 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
 
   /**
    * Callback para quando o WebSocket notifica mudança externa no arquivo ativo.
-   * - Se não há edits pendentes: recarrega silenciosamente do disco.
+   * - Se não há edits pendentes: recarrega silenciosamente (inline content ou HTTP).
    * - Se há edits pendentes: mostra banner perguntando o que fazer.
+   * - `inlineContent` vem direto do WS para arquivos <500KB (evita HTTP round-trip).
    */
-  const handleExternalChange = useCallback((path: string, event: string) => {
+  const handleExternalChange = useCallback((path: string, event: string, inlineContent?: string) => {
     if (path !== activeFile) return;
+    // Em collab mode, external changes vão via Y.Doc no backend — ignorar aqui
+    if (collabMode && event !== "deleted") return;
     if (event === "deleted") {
       updateLog(`arquivo ${path} foi excluído externamente`, true);
       return;
     }
     if (hasUnsavedChanges) {
       setExternalChange(path);
+    } else if (inlineContent !== undefined) {
+      // Conteúdo veio inline do WS — sem HTTP round-trip
+      setContent(inlineContent);
+      setSavedContent(inlineContent);
+      setExternalFlash(true);
+      setTimeout(() => setExternalFlash(false), 1500);
     } else {
       readFile(path).then(({ content: newContent }) => {
         setContent(newContent);
@@ -208,7 +221,7 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
         setTimeout(() => setExternalFlash(false), 1500);
       }).catch(() => {});
     }
-  }, [activeFile, hasUnsavedChanges, updateLog]);
+  }, [activeFile, hasUnsavedChanges, collabMode, updateLog]);
 
   const reloadFromDisk = useCallback(async () => {
     if (!activeFile) return;
@@ -240,6 +253,7 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
     status,
     externalChange,
     externalFlash,
+    collabMode,
     setContent,
     loadTree,
     handleFileSelect,
@@ -250,5 +264,6 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
     dismissExternalChange,
     toggleLog,
     updateLog,
+    setCollabMode,
   };
 }

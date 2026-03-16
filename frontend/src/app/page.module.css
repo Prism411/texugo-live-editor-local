@@ -165,6 +165,25 @@
   background: var(--bg-hover);
 }
 
+.logAction {
+  display: flex;
+  align-items: center;
+  padding: 2px;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-radius: 3px;
+  transition: all var(--transition-fast);
+  opacity: 0.6;
+}
+
+.logAction:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+  opacity: 1;
+}
+
 .logContent {
   flex: 1;
   overflow-y: auto;
@@ -185,6 +204,38 @@
   font-size: var(--font-size-xs);
   color: var(--text-muted);
   min-height: 24px;
+}
+
+.statusLeft {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.connectionDot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.connectionDot[data-state="connected"] {
+  background: var(--success, #a6e3a1);
+}
+
+.connectionDot[data-state="connecting"] {
+  background: var(--warning, #f9e2af);
+  animation: pulse 1s infinite;
+}
+
+.connectionDot[data-state="disconnected"] {
+  background: var(--error, #f38ba8);
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
 }
 
 .statusMode {
@@ -235,4 +286,35 @@
 
 .statusCompiling {
   color: var(--warning);
+}
+
+.collabBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px var(--space-sm);
+  border-radius: var(--radius-sm);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  background: rgba(137, 180, 250, 0.12);
+  color: var(--accent, #89b4fa);
+}
+
+.collabBadge[data-status="connected"] {
+  background: rgba(166, 227, 161, 0.12);
+  color: var(--success, #a6e3a1);
+}
+
+.collabBadge[data-status="connecting"] {
+  background: rgba(249, 226, 175, 0.12);
+  color: var(--warning, #f9e2af);
+}
+
+.collabUserDot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
 }

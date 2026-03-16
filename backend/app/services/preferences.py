@@ -44,6 +44,8 @@ DEFAULTS = {
     "fontFamily": "JetBrains Mono",
     "annotationColor": "#f9e2af",
     "showAnnotationOnHover": True,
+    "showCollabCursors": True,
+    "showNotifications": True,
 }
 
 

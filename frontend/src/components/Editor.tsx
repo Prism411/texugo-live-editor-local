@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useCallback } from "react";
 import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, Decoration, ViewPlugin, DecorationSet } from "@codemirror/view";
-import { EditorState, Compartment, RangeSetBuilder } from "@codemirror/state";
+import { EditorState, Compartment, RangeSetBuilder, type Extension } from "@codemirror/state";
 import { defaultKeymap, indentWithTab, history, historyKeymap } from "@codemirror/commands";
 import { syntaxHighlighting, defaultHighlightStyle, bracketMatching, foldGutter } from "@codemirror/language";
 import { searchKeymap, highlightSelectionMatches } from "@codemirror/search";
@@ -10,6 +10,7 @@ import { autocompletion, closeBrackets } from "@codemirror/autocomplete";
 import { latex } from "codemirror-lang-latex";
 import { oneDarkTheme } from "@codemirror/theme-one-dark";
 import { createLatexHighlight } from "@/lib/latex-highlight";
+import { computeChanges } from "@/lib/text-diff";
 import { DEFAULTS } from "@/hooks/usePreferences";
 import type { SyntaxColors, Annotation } from "@/types";
 import styles from "./Editor.module.css";
@@ -36,12 +37,30 @@ interface EditorProps {
   fontFamily?: string;
   syntaxColors?: SyntaxColors;
   annotationColor?: string;
+  /** Quando true, Y.Doc é source of truth — content sync via React state é desabilitado */
+  collabMode?: boolean;
+  /** Extensions do y-codemirror.next (yCollab + yUndoManagerKeymap). Substitui history(). */
+  collabExtensions?: Extension[];
+  /** Se false, oculta cursores remotos via CSS (yCollab continua sincronizando) */
+  showCollabCursors?: boolean;
 }
 
 const fontSizeCompartment = new Compartment();
 const highlightCompartment = new Compartment();
 const annotationHighlightsCompartment = new Compartment();
 const annotationThemeCompartment = new Compartment();
+const collabCursorsCompartment = new Compartment();
+
+/** CSS to hide remote cursors/selections when showCollabCursors is false */
+function collabCursorVisibility(show: boolean) {
+  if (show) return EditorView.theme({});
+  return EditorView.theme({
+    ".cm-ySelection": { display: "none" },
+    ".cm-yLineSelection": { display: "none" },
+    ".cm-ySelectionCaret": { display: "none" },
+    ".cm-ySelectionInfo": { display: "none" },
+  });
+}
 
 function annotationTheme(color: string) {
   return EditorView.theme({
@@ -91,7 +110,7 @@ function buildAnnotationDecorations(doc: string, annotations: Annotation[]): Dec
   return builder.finish();
 }
 
-export default function Editor({ content, onChange, onSave, onAnnotate, onAnnotationHover, annotations = [], scrollToPos, fontSize = DEFAULTS.fontSize, fontFamily = DEFAULTS.fontFamily, syntaxColors, annotationColor = DEFAULTS.annotationColor }: EditorProps) {
+export default function Editor({ content, onChange, onSave, onAnnotate, onAnnotationHover, annotations = [], scrollToPos, fontSize = DEFAULTS.fontSize, fontFamily = DEFAULTS.fontFamily, syntaxColors, annotationColor = DEFAULTS.annotationColor, collabMode = false, collabExtensions, showCollabCursors = true }: EditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
@@ -115,16 +134,23 @@ export default function Editor({ content, onChange, onSave, onAnnotate, onAnnota
     ]);
   }, []);
 
+  // Recria editor quando collabExtensions mudam (collab on/off ou troca de arquivo)
   useEffect(() => {
     if (!containerRef.current) return;
 
+    // Em collab mode: yCollab + yUndoManagerKeymap substitui history + historyKeymap
+    // Em single mode: history + historyKeymap normal
+    const historyOrCollab = collabExtensions && collabExtensions.length > 0
+      ? collabExtensions
+      : [history(), keymap.of(historyKeymap)];
+
     const state = EditorState.create({
-      doc: content,
+      doc: collabMode ? "" : content,
       extensions: [
         lineNumbers(),
         highlightActiveLine(),
         highlightActiveLineGutter(),
-        history(),
+        ...historyOrCollab,
         foldGutter(),
         bracketMatching(),
         closeBrackets(),
@@ -137,7 +163,8 @@ export default function Editor({ content, onChange, onSave, onAnnotate, onAnnota
         fontSizeCompartment.of(editorFontTheme(fontSize, fontFamily)),
         annotationHighlightsCompartment.of([]),
         annotationThemeCompartment.of(annotationTheme(annotationColor)),
-        keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
+        collabCursorsCompartment.of(collabCursorVisibility(showCollabCursors)),
+        keymap.of([...defaultKeymap, ...searchKeymap, indentWithTab]),
         saveKeymap(),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
@@ -155,7 +182,7 @@ export default function Editor({ content, onChange, onSave, onAnnotate, onAnnota
     viewRef.current = view;
     return () => { view.destroy(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [collabExtensions]);
 
   // detectar seleção de texto e mostrar botão de anotar
   useEffect(() => {
@@ -276,6 +303,13 @@ export default function Editor({ content, onChange, onSave, onAnnotate, onAnnota
     view.dispatch({ effects: annotationThemeCompartment.reconfigure(annotationTheme(annotationColor)) });
   }, [annotationColor]);
 
+  // toggle visibilidade de cursores remotos
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    view.dispatch({ effects: collabCursorsCompartment.reconfigure(collabCursorVisibility(showCollabCursors)) });
+  }, [showCollabCursors]);
+
   // atualizar highlights de anotações
   useEffect(() => {
     const view = viewRef.current;
@@ -299,15 +333,20 @@ export default function Editor({ content, onChange, onSave, onAnnotate, onAnnota
     });
   }, [scrollToPos]);
 
-  // atualizar conteúdo
+  // atualizar conteúdo via diff-based dispatch (preserva cursor + undo history)
+  // Em collab mode, Y.Doc é source of truth — pular sync via React state
   useEffect(() => {
+    if (collabMode) return;
     const view = viewRef.current;
     if (!view) return;
     const currentContent = view.state.doc.toString();
     if (currentContent !== content) {
-      view.dispatch({ changes: { from: 0, to: currentContent.length, insert: content } });
+      const changes = computeChanges(currentContent, content);
+      if (changes.length > 0) {
+        view.dispatch({ changes });
+      }
     }
-  }, [content]);
+  }, [content, collabMode]);
 
   return <div ref={containerRef} className={styles.container} />;
 }

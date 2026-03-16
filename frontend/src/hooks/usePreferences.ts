@@ -26,6 +26,23 @@ const INITIAL_THEME: EditorTheme = {
   border: "#45475a",
 };
 
+/** Defaults mínimos para o editor funcionar antes do backend responder. */
+export const DEFAULTS: Preferences = {
+  defaultWorkspace: "",
+  userName: "",
+  syntaxColors: { command: "#cba6f7", bold: "#fab387", italic: "#f5c2e7", heading: "#f38ba8", comment: "#6c7086", math: "#94e2d5", bracket: "#9399b2", environment: "#f9e2af", string: "#a6e3a1", number: "#fab387" },
+  editorTheme: INITIAL_THEME,
+  compileMode: "on-save",
+  compileOnOpen: true,
+  autoCompileDelay: 2000,
+  fontSize: 14,
+  fontFamily: "JetBrains Mono",
+  annotationColor: "#f9e2af",
+  showAnnotationOnHover: true,
+  showCollabCursors: true,
+  showNotifications: true,
+};
+
 function applyTheme(t: EditorTheme) {
   const root = document.documentElement;
   root.style.setProperty("--bg-primary", t.background);
@@ -65,19 +82,7 @@ export function usePreferences() {
   }, [loaded, prefs?.editorTheme]);
 
   // Enquanto não carregou, retorna defaults mínimos para o editor funcionar
-  const current: Preferences = prefs ?? {
-    defaultWorkspace: "",
-    userName: "",
-    syntaxColors: { command: "#cba6f7", bold: "#fab387", italic: "#f5c2e7", heading: "#f38ba8", comment: "#6c7086", math: "#94e2d5", bracket: "#9399b2", environment: "#f9e2af", string: "#a6e3a1", number: "#fab387" },
-    editorTheme: INITIAL_THEME,
-    compileMode: "on-save",
-    compileOnOpen: true,
-    autoCompileDelay: 2000,
-    fontSize: 14,
-    fontFamily: "JetBrains Mono",
-    annotationColor: "#f9e2af",
-    showAnnotationOnHover: true,
-  };
+  const current: Preferences = prefs ?? DEFAULTS;
 
   const updatePref = useCallback(async <K extends keyof Preferences>(key: K, value: Preferences[K]) => {
     setPrefs((prev) => prev ? { ...prev, [key]: value } : prev);

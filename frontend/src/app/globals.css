@@ -86,3 +86,32 @@ body {
   font-size: var(--font-size-base);
   line-height: 1.6;
 }
+
+/* y-codemirror.next — cursores remotos de colaboradores */
+.cm-ySelectionCaret {
+  position: relative;
+  border-left: 2px solid;
+  margin-left: -1px;
+}
+
+.cm-ySelectionInfo {
+  position: absolute;
+  top: -1.4em;
+  left: -1px;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 4px;
+  border-radius: 3px 3px 3px 0;
+  white-space: nowrap;
+  pointer-events: none;
+  line-height: 1.2;
+  opacity: 0.9;
+}
+
+.cm-ySelection {
+  opacity: 0.25;
+}
+
+.cm-yLineSelection {
+  opacity: 0.15;
+}

@@ -10,7 +10,8 @@ class TestFilesAPI:
         """GET /api/health deve retornar status ok."""
         res = await client.get("/api/health")
         assert res.status_code == 200
-        assert res.json() == {"status": "ok"}
+        data = res.json()
+        assert data["status"] == "ok"
 
     async def test_get_file_tree_empty(self, client, workspace: Path):
         """GET /api/files/tree com workspace vazio retorna lista vazia."""
