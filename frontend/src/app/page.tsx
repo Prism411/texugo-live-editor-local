@@ -8,7 +8,7 @@ import type { TextSelection } from "@/components/Editor";
 import AnnotationPopup from "@/components/AnnotationPopup";
 import FileExplorer from "@/components/FileExplorer";
 import Toolbar from "@/components/Toolbar";
-import PdfViewer from "@/components/PdfViewer";
+const PdfViewer = dynamic(() => import("@/components/PdfViewer"), { ssr: false });
 import ProjectList from "@/components/ProjectList";
 import FolderBrowser from "@/components/FolderBrowser";
 import SettingsPanel from "@/components/SettingsPanel";
@@ -170,17 +170,20 @@ export default function HomePage() {
   })();
 
   // --- shared annotation add handler (DRY: usado pelo docked e floating) ---
-  const handleAnnotationAdd = useCallback((comment: string, selection: TextSelection | null) => {
-    if (editor.activeFile && selection) {
-      ann.addAnnotation(editor.activeFile, comment, {
+  const handleAnnotationAdd = useCallback(async (comment: string, selection: TextSelection | null) => {
+    if (!editor.activeFile || !selection) return;
+    try {
+      await ann.addAnnotation(editor.activeFile, comment, {
         line: selection.lineFrom,
         lineEnd: selection.lineTo,
         charFrom: selection.from,
         charTo: selection.to,
         selectedText: selection.text,
       });
+    } catch (e) {
+      addToast("error", e instanceof Error ? e.message : "erro ao criar anotação");
     }
-  }, [editor.activeFile, ann]);
+  }, [editor.activeFile, ann, addToast]);
 
   const annotationsPanelProps = {
     annotations: ann.annotations,
@@ -209,6 +212,31 @@ export default function HomePage() {
     },
     onClose: () => setSettingsOpen(false),
   };
+
+  // Auto-join via URL param (?join=TOKEN)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get("join");
+    if (!token) return;
+
+    // Limpar param da URL sem reload
+    window.history.replaceState({}, "", window.location.pathname);
+
+    import("@/lib/api").then(({ joinShareToken }) => {
+      joinShareToken(token).then(async (session) => {
+        await ws.openProject(session.workspace);
+        await editor.loadTree();
+        ann.loadAnnotations();
+        if (session.file) {
+          setTimeout(() => editor.handleFileSelect(session.file!), 300);
+        }
+      }).catch(() => {
+        addToast("error", "link de convite expirado ou inválido");
+      });
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleOpenProject = async (path: string) => {
     await ws.openProject(path);
@@ -260,7 +288,7 @@ export default function HomePage() {
         </div>
       )}
       {editor.activeFile ? (
-        <div style={{ flex: 1, overflow: "hidden", position: "relative" }}>
+        <div style={{ flex: 1, minHeight: 0, overflow: "hidden", position: "relative" }}>
           {collab.collabEnabled && editor.collabMode && (
             <CollabUsersBar
               status={collab.collabStatus}
@@ -271,6 +299,8 @@ export default function HomePage() {
               onToggleCursors={(show) => updatePref("showCollabCursors", show)}
               onGoToUser={handleGoToUser}
               hostIp={collab.hostIp}
+              workspace={ws.workspace?.path}
+              activeFile={editor.activeFile}
             />
           )}
           <Editor
@@ -365,7 +395,8 @@ export default function HomePage() {
             onNavigate={(path) => ws.startBrowse(path)}
             onSelect={handleOpenProject}
             onClose={ws.closeBrowse}
-            title="selecionar pasta"
+            title={ws.hasPendingTemplate ? "criar projeto" : "selecionar pasta"}
+            selectLabel={ws.hasPendingTemplate ? "criar aqui" : "abrir aqui"}
           />
         )}
         {ws.isBrowsing && ws.browseResult && browsingForSettings && (

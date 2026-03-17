@@ -1,13 +1,8 @@
-/**
- * Barra de usuários conectados — flutuante no canto superior direito do editor.
- *
- * Mostra avatares coloridos de cada colaborador. Ao clicar, o editor
- * scrolls até a posição do cursor desse usuário.
- */
 "use client";
 
-import { useState, useRef, useEffect } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { useState, useRef, useEffect, useCallback } from "react";
+import { Eye, EyeOff, Link2, Check } from "lucide-react";
+import { createShareToken } from "@/lib/api";
 import type { CollabUser, CollabStatus } from "@/hooks/useCollaboration";
 import styles from "./CollabUsersBar.module.css";
 
@@ -20,6 +15,8 @@ interface CollabUsersBarProps {
   onToggleCursors: (show: boolean) => void;
   onGoToUser: (clientId: number) => void;
   hostIp: string | null;
+  workspace?: string;
+  activeFile?: string | null;
 }
 
 export default function CollabUsersBar({
@@ -31,11 +28,13 @@ export default function CollabUsersBar({
   onToggleCursors,
   onGoToUser,
   hostIp,
+  workspace,
+  activeFile,
 }: CollabUsersBarProps) {
   const [expanded, setExpanded] = useState(false);
+  const [copied, setCopied] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
 
-  // Fechar ao clicar fora
   useEffect(() => {
     if (!expanded) return;
     const handleClick = (e: MouseEvent) => {
@@ -46,6 +45,24 @@ export default function CollabUsersBar({
     document.addEventListener("mousedown", handleClick);
     return () => document.removeEventListener("mousedown", handleClick);
   }, [expanded]);
+
+  const handleShare = useCallback(async () => {
+    if (!workspace || !hostIp) return;
+    try {
+      const { token } = await createShareToken(workspace, activeFile || null);
+      const port = window.location.port || "3510";
+      const link = `http://${hostIp}:${port}?join=${token}`;
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // fallback: copiar endereço LAN
+      const port = window.location.port || "3510";
+      await navigator.clipboard.writeText(`http://${hostIp}:${port}`);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  }, [workspace, activeFile, hostIp]);
 
   if (status === "disabled" || status === "disconnected") return null;
 
@@ -69,19 +86,28 @@ export default function CollabUsersBar({
         <div className={styles.panel}>
           <div className={styles.panelHeader}>
             <span>{totalUsers} online</span>
-            <button
-              className={styles.cursorToggle}
-              onClick={() => onToggleCursors(!showCursors)}
-              title={showCursors ? "ocultar cursores remotos" : "mostrar cursores remotos"}
-            >
-              {showCursors ? <Eye size={12} /> : <EyeOff size={12} />}
-            </button>
+            <div style={{ display: "flex", gap: 4 }}>
+              <button
+                className={styles.cursorToggle}
+                onClick={handleShare}
+                title="copiar link de convite"
+              >
+                {copied ? <Check size={12} /> : <Link2 size={12} />}
+              </button>
+              <button
+                className={styles.cursorToggle}
+                onClick={() => onToggleCursors(!showCursors)}
+                title={showCursors ? "ocultar cursores remotos" : "mostrar cursores remotos"}
+              >
+                {showCursors ? <Eye size={12} /> : <EyeOff size={12} />}
+              </button>
+            </div>
           </div>
 
           {hostIp && (
             <div className={styles.lanInfo}>
               <span className={styles.lanLabel}>LAN</span>
-              <code>{hostIp}:3000</code>
+              <code>{hostIp}:{window.location.port || "3510"}</code>
             </div>
           )}
 
@@ -105,7 +131,7 @@ export default function CollabUsersBar({
           ))}
 
           {users.length === 0 && (
-            <span className={styles.empty}>aguardando colaboradores...</span>
+            <span className={styles.empty}>copie o link para convidar colaboradores</span>
           )}
         </div>
       )}
