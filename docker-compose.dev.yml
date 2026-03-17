@@ -24,7 +24,7 @@ services:
       - ./backend/app:/app/app
       - ./backend/templates:/app/templates
       - ${WORKSPACE_PATH:-./_workspace}:/workspace
-      - ${HOME}:/host-home
+      - /:/host-root
       - texugo-data:/root/.texugo
       # claude code + credenciais do host
       - ${HOME}/.local/share/claude:/root/.local/share/claude:ro
@@ -35,7 +35,7 @@ services:
     environment:
       - WORKSPACE_DIR=/workspace
       - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:3510}
-      - HOST_HOME=/host-home
+      - HOST_ROOT=/host-root
       - PATH=/usr/local/bin:/usr/bin:/bin:/root/.local/share/claude/versions/current
       - COLLAB_ENABLED=${COLLAB_ENABLED:-false}
       - COLLAB_HOST_IP=${COLLAB_HOST_IP:-}
