@@ -12,6 +12,7 @@ interface FolderBrowserProps {
   onSelect: (path: string) => void;
   onClose: () => void;
   title?: string;
+  selectLabel?: string;
 }
 
 export default function FolderBrowser({
@@ -20,6 +21,7 @@ export default function FolderBrowser({
   onSelect,
   onClose,
   title,
+  selectLabel,
 }: FolderBrowserProps) {
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState("");
@@ -80,7 +82,7 @@ export default function FolderBrowser({
             onClick={() => onSelect(browseResult.current)}
           >
             <Check size={14} />
-            abrir aqui
+            {selectLabel || "abrir aqui"}
           </button>
         </div>
 

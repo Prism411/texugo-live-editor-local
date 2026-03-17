@@ -33,6 +33,7 @@ export function useWorkspace() {
   const [isBrowsing, setIsBrowsing] = useState(false);
   /** Template pendente para deploy após o usuário escolher a pasta */
   const pendingTemplateRef = useRef<string | null>(null);
+  const [hasPendingTemplate, setHasPendingTemplate] = useState(false);
   const [createdFromTemplate, setCreatedFromTemplate] = useState(false);
 
   const loadRecent = useCallback(async () => {
@@ -61,6 +62,7 @@ export function useWorkspace() {
         /* deploy falhou — projeto aberto sem template */
       }
       pendingTemplateRef.current = null;
+      setHasPendingTemplate(false);
     } else {
       setCreatedFromTemplate(false);
     }
@@ -72,6 +74,7 @@ export function useWorkspace() {
     setView("home");
     setWorkspaceState(null);
     pendingTemplateRef.current = null;
+    setHasPendingTemplate(false);
     setCreatedFromTemplate(false);
     loadRecent();
   }, [loadRecent]);
@@ -87,6 +90,7 @@ export function useWorkspace() {
   /** Inicia browse com template pendente — ao abrir a pasta, o template é deployado. */
   const startBrowseForTemplate = useCallback(async (templateId: string) => {
     pendingTemplateRef.current = templateId;
+    setHasPendingTemplate(true);
     startBrowse();
   }, [startBrowse]);
 
@@ -94,6 +98,7 @@ export function useWorkspace() {
     setIsBrowsing(false);
     setBrowseResult(null);
     pendingTemplateRef.current = null;
+    setHasPendingTemplate(false);
   }, []);
 
   const removeRecent = useCallback(async (path: string) => {
@@ -108,6 +113,7 @@ export function useWorkspace() {
     browseResult,
     isBrowsing,
     createdFromTemplate,
+    hasPendingTemplate,
     openProject,
     goHome,
     startBrowse,

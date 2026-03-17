@@ -51,7 +51,7 @@ export function useAnnotations(userName?: string, broadcastChange?: () => void) 
     file: string, text: string,
     opts?: { line?: number; lineEnd?: number; charFrom?: number; charTo?: number; selectedText?: string },
   ) => {
-    if (!userId) return;
+    if (!userId) throw new Error("configure seu nome em configurações antes de anotar");
     await createAnnotation(file, text, userId, opts);
     loadAnnotations();
     notifyChange();
