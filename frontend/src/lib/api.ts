@@ -153,8 +153,8 @@ export async function identifyUser(name?: string): Promise<TexugoUser> {
 
 export async function fetchAnnotations(file?: string): Promise<Annotation[]> {
   const url = file
-    ? `${API_URL}/api/annotations?file=${encodeURIComponent(file)}`
-    : `${API_URL}/api/annotations`;
+    ? `${API_URL}/api/annotations/?file=${encodeURIComponent(file)}`
+    : `${API_URL}/api/annotations/`;
   const res = await fetch(url);
   if (!res.ok) throw apiError("fetchAnnotations", res);
   return res.json();
@@ -166,7 +166,7 @@ export async function createAnnotation(
   userId: string,
   opts?: { line?: number; lineEnd?: number; charFrom?: number; charTo?: number; selectedText?: string },
 ): Promise<Annotation> {
-  const res = await fetch(`${API_URL}/api/annotations`, {
+  const res = await fetch(`${API_URL}/api/annotations/`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -225,6 +225,24 @@ export async function updatePreferences(prefs: Partial<Preferences>): Promise<Pr
     body: JSON.stringify({ preferences: prefs }),
   });
   if (!res.ok) throw apiError("updatePreferences", res);
+  return res.json();
+}
+
+// --- collab sharing ---
+
+export async function createShareToken(workspace: string, file: string | null): Promise<{ token: string }> {
+  const res = await fetch(`${API_URL}/api/collab/share`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ workspace, file }),
+  });
+  if (!res.ok) throw apiError("createShareToken", res);
+  return res.json();
+}
+
+export async function joinShareToken(token: string): Promise<{ workspace: string; file: string | null }> {
+  const res = await fetch(`${API_URL}/api/collab/join/${token}`);
+  if (!res.ok) throw apiError("joinShareToken", res);
   return res.json();
 }
 

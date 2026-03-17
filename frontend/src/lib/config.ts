@@ -9,22 +9,26 @@
  */
 
 function getApiUrl(): string {
+  const envUrl = process.env.NEXT_PUBLIC_API_URL;
+
   // SSR/build-time: usa env var
   if (typeof window === "undefined") {
-    return process.env.NEXT_PUBLIC_API_URL || "http://localhost:8500";
+    return envUrl || "http://localhost:8500";
   }
 
-  // Runtime: se env var foi definida E não é localhost, respeitar
-  const envUrl = process.env.NEXT_PUBLIC_API_URL;
+  // Extrai a porta da env var (ou usa 8500 como fallback)
+  const envPort = envUrl ? new URL(envUrl).port || "8500" : "8500";
+
+  // Runtime: se env var aponta para host remoto (não localhost), respeitar
   if (envUrl && !envUrl.includes("localhost") && !envUrl.includes("127.0.0.1")) {
     return envUrl;
   }
 
-  // Derivar do hostname atual do browser (funciona em LAN)
+  // Derivar do hostname atual do browser (funciona em LAN),
+  // mas usa a porta da env var para respeitar config de dev vs prod
   const proto = window.location.protocol;
   const host = window.location.hostname;
-  const port = "8500"; // backend sempre em 8500
-  return `${proto}//${host}:${port}`;
+  return `${proto}//${host}:${envPort}`;
 }
 
 export const API_URL = getApiUrl();
