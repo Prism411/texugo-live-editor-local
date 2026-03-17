@@ -1,8 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
+import { Document, Page, pdfjs } from "react-pdf";
+import "react-pdf/dist/Page/AnnotationLayer.css";
+import "react-pdf/dist/Page/TextLayer.css";
 import { FileText, ZoomIn, ZoomOut, Download } from "lucide-react";
 import styles from "./PdfViewer.module.css";
+
+pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
 interface PdfViewerProps {
   pdfUrl: string | null;
@@ -10,14 +15,19 @@ interface PdfViewerProps {
 }
 
 export default function PdfViewer({ pdfUrl, isCompiling }: PdfViewerProps) {
+  const [numPages, setNumPages] = useState(0);
+  const [zoom, setZoom] = useState(140);
   const [cacheBust, setCacheBust] = useState(0);
-  const [zoom, setZoom] = useState(100);
 
   useEffect(() => {
-    if (pdfUrl) {
-      setCacheBust((prev) => prev + 1);
-    }
+    if (pdfUrl) setCacheBust((p) => p + 1);
   }, [pdfUrl]);
+
+  const onDocumentLoadSuccess = useCallback(({ numPages: n }: { numPages: number }) => {
+    setNumPages(n);
+  }, []);
+
+  const scale = zoom / 100;
 
   return (
     <div className={styles.panel}>
@@ -36,7 +46,7 @@ export default function PdfViewer({ pdfUrl, isCompiling }: PdfViewerProps) {
               <span className={styles.zoomLabel}>{zoom}%</span>
               <button
                 className={styles.controlBtn}
-                onClick={() => setZoom((z) => Math.min(200, z + 10))}
+                onClick={() => setZoom((z) => Math.min(300, z + 10))}
                 title="aumentar zoom"
               >
                 <ZoomIn size={12} />
@@ -51,15 +61,25 @@ export default function PdfViewer({ pdfUrl, isCompiling }: PdfViewerProps) {
       </div>
       <div className={styles.viewer}>
         {pdfUrl ? (
-          <div className={styles.pdfContainer}>
-            <iframe
-              key={cacheBust}
-              src={`${pdfUrl}#toolbar=0&navpanes=0&view=FitH`}
-              className={styles.iframe}
-              title="PDF Preview"
-              style={{ transform: `scale(${zoom / 100})`, transformOrigin: "top center" }}
-            />
-          </div>
+          <Document
+            key={cacheBust}
+            file={pdfUrl}
+            onLoadSuccess={onDocumentLoadSuccess}
+            loading={<div className={styles.loading}>carregando pdf...</div>}
+            error={<div className={styles.loading}>erro ao carregar pdf</div>}
+            className={styles.document}
+          >
+            {Array.from({ length: numPages }, (_, i) => (
+              <Page
+                key={i + 1}
+                pageNumber={i + 1}
+                scale={scale}
+                className={styles.page}
+                renderTextLayer={true}
+                renderAnnotationLayer={true}
+              />
+            ))}
+          </Document>
         ) : (
           <div className={styles.placeholder}>
             <FileText size={48} />
