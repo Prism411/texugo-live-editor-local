@@ -10,8 +10,29 @@ from app.services import recent_projects
 
 router = APIRouter()
 
-HOST_HOME = Path(os.getenv("HOST_HOME", "/host-home"))
-DEFAULT_BROWSE = HOST_HOME if HOST_HOME.exists() else Path.home()
+HOST_ROOT = Path(os.getenv("HOST_ROOT", ""))
+_USE_HOST_ROOT = HOST_ROOT != Path("") and HOST_ROOT.exists()
+
+DEFAULT_BROWSE = HOST_ROOT if _USE_HOST_ROOT else Path.home()
+
+
+def to_container_path(host_path: str) -> Path:
+    """Convert host-visible path to container path (e.g. /dados → /host-root/dados)."""
+    if not _USE_HOST_ROOT:
+        return Path(host_path)
+    return HOST_ROOT / host_path.lstrip("/")
+
+
+def to_host_path(container_path: Path) -> str:
+    """Convert container path to host-visible path (e.g. /host-root/dados → /dados)."""
+    if not _USE_HOST_ROOT:
+        return str(container_path)
+    s = str(container_path)
+    prefix = str(HOST_ROOT)
+    if s.startswith(prefix):
+        result = s[len(prefix):]
+        return result or "/"
+    return s
 
 
 class WorkspaceRequest(BaseModel):
@@ -26,7 +47,7 @@ class CreateDirRequest(BaseModel):
 async def get_workspace():
     """Retorna o workspace atual."""
     return {
-        "path": str(config.WORKSPACE_DIR),
+        "path": to_host_path(config.WORKSPACE_DIR),
         "name": config.WORKSPACE_DIR.name,
     }
 
@@ -34,7 +55,7 @@ async def get_workspace():
 @router.put("/")
 async def set_workspace(body: WorkspaceRequest):
     """Altera o workspace para um novo diretório."""
-    new_path = Path(body.path).resolve()
+    new_path = to_container_path(body.path).resolve()
 
     if not new_path.exists():
         raise HTTPException(status_code=404, detail="Diretório não encontrado")
@@ -44,15 +65,15 @@ async def set_workspace(body: WorkspaceRequest):
     from app.services.file_watcher import watcher
     config.WORKSPACE_DIR = new_path
     await watcher.restart(new_path)
-    recent_projects.add_recent(str(new_path))
+    recent_projects.add_recent(to_host_path(new_path))
 
-    return {"path": str(new_path), "name": new_path.name}
+    return {"path": to_host_path(new_path), "name": new_path.name}
 
 
 @router.get("/browse")
 async def browse_directories(path: str = ""):
     """Lista subdiretórios de um path para navegação."""
-    base = Path(path) if path else DEFAULT_BROWSE
+    base = to_container_path(path) if path else DEFAULT_BROWSE
     base = base.resolve()
 
     if not base.exists() or not base.is_dir():
@@ -64,13 +85,14 @@ async def browse_directories(path: str = ""):
             if entry.name.startswith("."):
                 continue
             if entry.is_dir():
-                dirs.append({"name": entry.name, "path": str(entry)})
+                dirs.append({"name": entry.name, "path": to_host_path(entry)})
     except PermissionError:
         pass
 
+    parent = base.parent
     return {
-        "current": str(base),
-        "parent": str(base.parent) if base.parent != base else None,
+        "current": to_host_path(base),
+        "parent": to_host_path(parent) if parent != base else None,
         "directories": dirs,
     }
 
@@ -78,7 +100,7 @@ async def browse_directories(path: str = ""):
 @router.post("/mkdir")
 async def create_directory(body: CreateDirRequest):
     """Cria um novo diretório dentro do path informado."""
-    parent = Path(body.path).resolve()
+    parent = to_container_path(body.path).resolve()
     if not parent.exists() or not parent.is_dir():
         raise HTTPException(status_code=404, detail="Diretório pai não encontrado")
 
@@ -91,13 +113,13 @@ async def create_directory(body: CreateDirRequest):
     except OSError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-    return {"path": str(new_dir), "name": body.name}
+    return {"path": to_host_path(new_dir), "name": body.name}
 
 
 @router.delete("/rmdir")
 async def remove_directory(body: WorkspaceRequest):
     """Remove um diretório (apenas se vazio ou com confirmação)."""
-    target = Path(body.path).resolve()
+    target = to_container_path(body.path).resolve()
     if not target.exists() or not target.is_dir():
         raise HTTPException(status_code=404, detail="Diretório não encontrado")
 
@@ -106,7 +128,7 @@ async def remove_directory(body: WorkspaceRequest):
     except OSError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-    return {"deleted": str(target)}
+    return {"deleted": to_host_path(target)}
 
 
 @router.get("/recent")
