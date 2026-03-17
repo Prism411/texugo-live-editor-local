@@ -1,21 +1,38 @@
 """Endpoints de colaboração em tempo real via Yjs/CRDT.
 
 - GET /api/collab/info — retorna IP LAN auto-detectado e status
+- POST /api/collab/share — gera link/código de convite
+- GET /api/collab/join/{token} — resolve token para workspace + arquivo
 - WS /ws/collab/{room_name} — protocolo y-websocket binário (pycrdt)
-
-O WebSocket implementa o protocolo y-websocket padrão via pycrdt.websocket,
-compatível com y-websocket no frontend. Suporta:
-- Sync step 1/2 (state vector exchange)
-- Incremental updates (CRDT)
-- Awareness (cursors, usernames, colors)
 """
 
+import secrets
+import time
+
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect, HTTPException
+from pydantic import BaseModel
 
 from app import config
 from app.services.collab_manager import collab_manager
 
 router = APIRouter()
+
+# --- Share tokens (in-memory, ephemeral) ---
+
+_share_tokens: dict[str, dict] = {}
+_TOKEN_TTL = 86400  # 24h
+
+
+class ShareRequest(BaseModel):
+    workspace: str
+    file: str | None = None
+
+
+def _cleanup_tokens():
+    now = time.time()
+    expired = [t for t, v in _share_tokens.items() if now - v["created"] > _TOKEN_TTL]
+    for t in expired:
+        del _share_tokens[t]
 
 
 class _FastAPIChannel:
@@ -72,6 +89,32 @@ async def collab_info():
         "host_ip": config.COLLAB_HOST_IP,
         "active_rooms": rooms_info,
     }
+
+
+@router.post("/share")
+async def create_share(body: ShareRequest):
+    """Gera um token de compartilhamento para convidar colaboradores."""
+    if not config.COLLAB_ENABLED:
+        raise HTTPException(status_code=404, detail="Collaboration not enabled")
+
+    _cleanup_tokens()
+    token = secrets.token_urlsafe(6)  # ~8 chars, URL-safe
+    _share_tokens[token] = {
+        "workspace": body.workspace,
+        "file": body.file,
+        "created": time.time(),
+    }
+    return {"token": token}
+
+
+@router.get("/join/{token}")
+async def join_share(token: str):
+    """Resolve um token de convite para workspace + arquivo."""
+    _cleanup_tokens()
+    session = _share_tokens.get(token)
+    if not session:
+        raise HTTPException(status_code=404, detail="Link expirado ou inválido")
+    return {"workspace": session["workspace"], "file": session.get("file")}
 
 
 @router.post("/save/{file_path:path}")
