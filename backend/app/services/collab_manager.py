@@ -12,7 +12,6 @@ from pathlib import Path
 from pycrdt import Doc, Text
 from pycrdt.websocket import WebsocketServer, YRoom
 
-from app import config
 from app.services.path_utils import resolve_workspace_path
 
 

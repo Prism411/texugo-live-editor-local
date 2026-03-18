@@ -225,6 +225,7 @@ export default function HomePage() {
 
     import("@/lib/api").then(({ joinShareToken }) => {
       joinShareToken(token).then(async (session) => {
+        editor.resetForNewProject();
         await ws.openProject(session.workspace);
         await editor.loadTree();
         ann.loadAnnotations();
@@ -239,6 +240,7 @@ export default function HomePage() {
   }, []);
 
   const handleOpenProject = async (path: string) => {
+    editor.resetForNewProject();
     await ws.openProject(path);
     await editor.loadTree();
     ann.loadAnnotations();

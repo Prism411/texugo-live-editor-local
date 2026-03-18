@@ -25,7 +25,7 @@ import {
 } from "@/lib/api";
 import type { FileNode, EditorStatus, Preferences } from "@/types";
 
-export interface EditorState {
+interface EditorState {
   tree: FileNode[];
   activeFile: string | null;
   content: string;
@@ -44,7 +44,7 @@ export interface EditorState {
   collabMode: boolean;
 }
 
-export interface EditorActions {
+interface EditorActions {
   setContent: (content: string) => void;
   loadTree: () => Promise<void>;
   handleFileSelect: (path: string) => Promise<void>;
@@ -56,6 +56,7 @@ export interface EditorActions {
   toggleLog: () => void;
   updateLog: (msg: string, isError: boolean) => void;
   setCollabMode: (mode: boolean) => void;
+  resetForNewProject: () => void;
 }
 
 export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompileDelay" | "fontSize" | "compileOnOpen">): EditorState & EditorActions {
@@ -76,6 +77,8 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
   const hasUnsavedChanges = content !== savedContent;
   /** Guard para evitar compilações simultâneas (botão spam, on-save + auto) */
   const compilingRef = useRef(false);
+  /** Rastreia file+content da última compilação para evitar recompilação desnecessária */
+  const lastCompiledRef = useRef<{ file: string; content: string } | null>(null);
 
   const updateLog = useCallback((message: string, isError: boolean) => {
     setLog(message);
@@ -100,9 +103,15 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
     loadTree();
   }, [loadTree]);
 
-  /** Salva (se necessário) e compila o arquivo via Tectonic. */
-  const doCompile = useCallback(async (file: string, currentContent: string, unsaved: boolean) => {
+  /** Salva (se necessário) e compila o arquivo via Tectonic. Pula se nada mudou. */
+  const doCompile = useCallback(async (file: string, currentContent: string, unsaved: boolean, force = false) => {
     if (!file.endsWith(".tex") || compilingRef.current) return;
+
+    // Evita recompilação desnecessária quando nada mudou
+    const last = lastCompiledRef.current;
+    if (!force && !unsaved && last && last.file === file && last.content === currentContent) {
+      return;
+    }
 
     compilingRef.current = true;
     if (unsaved) {
@@ -120,6 +129,7 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
         setPdfUrl(getPdfUrl(result.pdf_path));
         setStatus("compiled");
         updateLog(result.output || "compilação concluída com sucesso", false);
+        lastCompiledRef.current = { file, content: currentContent };
       } else {
         setStatus("error");
         updateLog(result.errors || result.output || "erro na compilação", true);
@@ -160,7 +170,7 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
 
   const handleCompile = useCallback(async () => {
     if (!activeFile) return;
-    await doCompile(activeFile, content, hasUnsavedChanges);
+    await doCompile(activeFile, content, hasUnsavedChanges, true);
   }, [activeFile, content, hasUnsavedChanges, doCompile]);
 
   const handleSave = useCallback(async () => {
@@ -240,6 +250,22 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
     setExternalChange(null);
   }, []);
 
+  /** Reseta todo o estado do editor para troca de projeto. */
+  const resetForNewProject = useCallback(() => {
+    setActiveFile(null);
+    setContent("");
+    setSavedContent("");
+    setPdfUrl(null);
+    setLog("");
+    setLogIsError(false);
+    setLogVisible(false);
+    setStatus("idle");
+    setExternalChange(null);
+    setExternalFlash(false);
+    setCollabMode(false);
+    lastCompiledRef.current = null;
+  }, []);
+
   return {
     tree,
     activeFile,
@@ -265,5 +291,6 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
     toggleLog,
     updateLog,
     setCollabMode,
+    resetForNewProject,
   };
 }

@@ -33,9 +33,11 @@ async def get_pdf(file_path: str):
     if not pdf_path.exists():
         raise HTTPException(status_code=404, detail="PDF not found")
 
-    return FileResponse(
+    response = FileResponse(
         path=str(pdf_path),
         media_type="application/pdf",
         filename=pdf_path.name,
         content_disposition_type="inline",
     )
+    response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+    return response

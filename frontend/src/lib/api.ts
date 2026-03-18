@@ -52,7 +52,7 @@ export async function compileFile(filePath: string): Promise<CompileResult> {
 }
 
 export function getPdfUrl(pdfPath: string): string {
-  return `${API_URL}/api/compile/pdf/${pdfPath}`;
+  return `${API_URL}/api/compile/pdf/${pdfPath}?t=${Date.now()}`;
 }
 
 // --- workspace ---

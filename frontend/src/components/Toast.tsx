@@ -10,9 +10,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { X, Info, CheckCircle, AlertTriangle, XCircle } from "lucide-react";
 import styles from "./Toast.module.css";
 
-export type ToastType = "info" | "success" | "warning" | "error";
+type ToastType = "info" | "success" | "warning" | "error";
 
-export interface ToastMessage {
+interface ToastMessage {
   id: string;
   type: ToastType;
   title: string;

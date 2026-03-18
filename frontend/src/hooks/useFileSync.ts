@@ -18,7 +18,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { WS_URL } from "@/lib/config";
 
-export type ConnectionState = "connected" | "connecting" | "disconnected";
+type ConnectionState = "connected" | "connecting" | "disconnected";
 
 interface FileSyncOptions {
   enabled: boolean;

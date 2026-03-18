@@ -23,7 +23,7 @@ import {
 } from "@/lib/api";
 import type { WorkspaceInfo, BrowseResult, RecentProject } from "@/types";
 
-export type AppView = "home" | "editor";
+type AppView = "home" | "editor";
 
 export function useWorkspace() {
   const [view, setView] = useState<AppView>("home");

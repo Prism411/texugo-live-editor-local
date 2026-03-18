@@ -138,12 +138,6 @@
   color: var(--text-muted);
 }
 
-.recentSection {
-  width: 100%;
-  max-width: 600px;
-}
-
-
 .projectGrid {
   display: flex;
   flex-direction: column;

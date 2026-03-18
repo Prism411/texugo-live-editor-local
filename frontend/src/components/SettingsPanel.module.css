@@ -98,14 +98,6 @@
   accent-color: var(--accent);
 }
 
-.checkboxDesc {
-  display: block;
-  font-size: var(--font-size-xs);
-  color: var(--text-muted);
-  margin-top: var(--space-xs);
-  margin-left: 28px;
-}
-
 .radioGroup {
   display: flex;
   flex-direction: column;

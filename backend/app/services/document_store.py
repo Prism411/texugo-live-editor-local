@@ -6,7 +6,7 @@ a versão divergiu — se sim, retorna 409 Conflict.
 """
 
 import hashlib
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 
 @dataclass
