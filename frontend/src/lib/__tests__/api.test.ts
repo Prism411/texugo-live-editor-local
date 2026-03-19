@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fetchFileTree, readFile, saveFile, compileFile, getPdfUrl, deployTemplate } from "../api";
+import { fetchFileTree, readFile, saveFile, VersionConflictError, compileFile, getPdfUrl, deployTemplate } from "../api";
 
 const mockFetch = vi.fn();
 global.fetch = mockFetch;
@@ -48,10 +48,12 @@ describe("readFile", () => {
 
 describe("saveFile", () => {
   it("faz put com content-type json e body correto", async () => {
-    mockFetch.mockResolvedValue({ ok: true });
+    const saveResult = { path: "doc.tex", saved: true, version: 1 };
+    mockFetch.mockResolvedValue({ ok: true, json: () => Promise.resolve(saveResult) });
 
-    await saveFile("doc.tex", "new content");
+    const result = await saveFile("doc.tex", "new content");
 
+    expect(result.version).toBe(1);
     expect(mockFetch).toHaveBeenCalledWith(
       expect.stringContaining("/api/files/write/doc.tex"),
       expect.objectContaining({
@@ -60,6 +62,28 @@ describe("saveFile", () => {
         body: JSON.stringify({ content: "new content" }),
       })
     );
+  });
+
+  it("envia base_version quando fornecido", async () => {
+    const saveResult = { path: "doc.tex", saved: true, version: 4 };
+    mockFetch.mockResolvedValue({ ok: true, json: () => Promise.resolve(saveResult) });
+
+    await saveFile("doc.tex", "content", 3);
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      expect.stringContaining("/api/files/write/doc.tex"),
+      expect.objectContaining({
+        body: JSON.stringify({ content: "content", base_version: 3 }),
+      })
+    );
+  });
+
+  it("lança VersionConflictError em 409", async () => {
+    mockFetch.mockResolvedValue({
+      ok: false, status: 409, statusText: "Conflict",
+      json: () => Promise.resolve({ detail: { message: "conflict", current_version: 5 } }),
+    });
+    await expect(saveFile("doc.tex", "x", 3)).rejects.toThrow("Version conflict");
   });
 
   it("lança erro com contexto quando a api rejeita a escrita", async () => {

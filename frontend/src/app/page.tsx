@@ -117,7 +117,7 @@ export default function HomePage() {
 
   const { connectionState, sendMessage } = useFileSync({
     enabled: ws.view === "editor",
-    onFileChanged: (path, event, content) => editor.handleExternalChange(path, event, content),
+    onFileChanged: (path, event, content, version) => editor.handleExternalChange(path, event, content, version),
     onTreeChanged: () => editor.loadTree(),
     onAnnotationChanged: () => ann.loadAnnotations(),
   });
@@ -332,6 +332,7 @@ export default function HomePage() {
             collabMode={editor.collabMode}
             collabExtensions={collab.collabExtensions ?? undefined}
             showCollabCursors={prefs.showCollabCursors}
+            onPositionsChanged={ann.updatePositions}
           />
         </div>
       ) : (

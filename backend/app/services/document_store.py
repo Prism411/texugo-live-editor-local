@@ -36,6 +36,14 @@ class DocumentStore:
         doc = self.get_version(path)
         return doc.version != base_version and doc.version > 0
 
+    def update_version_from_disk(self, path: str, content: str) -> int:
+        """Atualiza versão quando o arquivo foi modificado externamente (fora da API).
+
+        Chamado pelo file_watcher para manter o version counter em sincronia com o disco.
+        Isso garante que saves com base_version stale sejam rejeitados com 409.
+        """
+        return self.update_version(path, content)
+
     def remove(self, path: str):
         self._versions.pop(path, None)
 

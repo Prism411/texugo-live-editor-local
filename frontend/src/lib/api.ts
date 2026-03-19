@@ -21,19 +21,37 @@ export async function fetchFileTree(): Promise<FileNode[]> {
   return res.json();
 }
 
-export async function readFile(path: string): Promise<{ path: string; content: string }> {
+export async function readFile(path: string): Promise<{ path: string; content: string; version: number }> {
   const res = await fetch(`${API_URL}/api/files/read/${path}`);
   if (!res.ok) throw apiError(`readFile(${path})`, res);
   return res.json();
 }
 
-export async function saveFile(path: string, content: string): Promise<void> {
+export class VersionConflictError extends Error {
+  currentVersion: number;
+  constructor(currentVersion: number) {
+    super("Version conflict — file was modified externally");
+    this.name = "VersionConflictError";
+    this.currentVersion = currentVersion;
+  }
+}
+
+export async function saveFile(path: string, content: string, baseVersion?: number): Promise<{ version: number }> {
+  const body: Record<string, unknown> = { content };
+  if (baseVersion !== undefined) {
+    body.base_version = baseVersion;
+  }
   const res = await fetch(`${API_URL}/api/files/write/${path}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ content }),
+    body: JSON.stringify(body),
   });
+  if (res.status === 409) {
+    const detail = await res.json().catch(() => ({ detail: { current_version: 0 } }));
+    throw new VersionConflictError(detail.detail?.current_version ?? 0);
+  }
   if (!res.ok) throw apiError(`saveFile(${path})`, res);
+  return res.json();
 }
 
 // --- compile ---
@@ -202,6 +220,18 @@ export async function resolveAnnotation(id: string): Promise<void> {
 export async function deleteAnnotation(id: string): Promise<void> {
   const res = await fetch(`${API_URL}/api/annotations/${id}`, { method: "DELETE" });
   if (!res.ok) throw apiError("deleteAnnotation", res);
+}
+
+export async function updateAnnotationPositions(
+  updates: Array<{ id: string; char_from: number; char_to: number }>,
+): Promise<{ updated: number }> {
+  const res = await fetch(`${API_URL}/api/annotations/positions`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ updates }),
+  });
+  if (!res.ok) throw apiError("updateAnnotationPositions", res);
+  return res.json();
 }
 
 // --- preferences ---

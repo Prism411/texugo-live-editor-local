@@ -25,6 +25,7 @@ from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
 
 from app import config
+from app.services.document_store import doc_store
 
 # Extensões geradas pelo LaTeX durante compilação — não interessam ao editor
 IGNORE_EXTENSIONS = {".aux", ".log", ".out", ".toc", ".bbl", ".blg", ".fls",
@@ -194,6 +195,11 @@ class WorkspaceWatcher:
             content = self._read_inline_content(file_path)
             if content is not None:
                 message["content"] = content
+                # CRITICAL: atualizar document_store com o conteúdo externo.
+                # Isso incrementa a versão, fazendo saves com base_version stale
+                # serem rejeitados com 409 Conflict.
+                new_version = doc_store.update_version_from_disk(rel_path, content)
+                message["version"] = new_version
 
         print(f"[watcher] {msg_type}: {rel_path} → {len(self._connections)} clients", flush=True)
 

@@ -22,6 +22,7 @@ import {
   saveFile,
   compileFile,
   getPdfUrl,
+  VersionConflictError,
 } from "@/lib/api";
 import type { FileNode, EditorStatus, Preferences } from "@/types";
 
@@ -50,7 +51,7 @@ interface EditorActions {
   handleFileSelect: (path: string) => Promise<void>;
   handleSave: () => Promise<void>;
   handleCompile: () => Promise<void>;
-  handleExternalChange: (path: string, event: string, inlineContent?: string) => void;
+  handleExternalChange: (path: string, event: string, inlineContent?: string, inlineVersion?: number) => void;
   reloadFromDisk: () => Promise<void>;
   dismissExternalChange: () => void;
   toggleLog: () => void;
@@ -79,6 +80,8 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
   const compilingRef = useRef(false);
   /** Rastreia file+content da última compilação para evitar recompilação desnecessária */
   const lastCompiledRef = useRef<{ file: string; content: string } | null>(null);
+  /** Versão do arquivo no backend — usada para detecção de conflito em saves */
+  const fileVersionRef = useRef<number | undefined>(undefined);
 
   const updateLog = useCallback((message: string, isError: boolean) => {
     setLog(message);
@@ -107,6 +110,9 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
   const doCompile = useCallback(async (file: string, currentContent: string, unsaved: boolean, force = false) => {
     if (!file.endsWith(".tex") || compilingRef.current) return;
 
+    // Bloquear save/compile se há conflito externo não resolvido
+    if (externalChange) return;
+
     // Evita recompilação desnecessária quando nada mudou
     const last = lastCompiledRef.current;
     if (!force && !unsaved && last && last.file === file && last.content === currentContent) {
@@ -115,8 +121,19 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
 
     compilingRef.current = true;
     if (unsaved) {
-      await saveFile(file, currentContent);
-      setSavedContent(currentContent);
+      try {
+        const result = await saveFile(file, currentContent, fileVersionRef.current);
+        fileVersionRef.current = result.version;
+        setSavedContent(currentContent);
+      } catch (err) {
+        if (err instanceof VersionConflictError) {
+          compilingRef.current = false;
+          setExternalChange(file);
+          updateLog("conflito: arquivo foi modificado externamente — recarregue ou mantenha sua versão", true);
+          return;
+        }
+        throw err;
+      }
     }
 
     setIsCompiling(true);
@@ -141,7 +158,7 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
       setIsCompiling(false);
       compilingRef.current = false;
     }
-  }, [updateLog]);
+  }, [externalChange, updateLog]);
 
   const handleFileSelect = useCallback(async (path: string) => {
     // PDFs abrem direto no viewer sem carregar no editor de texto
@@ -150,14 +167,17 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
       setActiveFile(null);
       setContent("");
       setSavedContent("");
+      fileVersionRef.current = undefined;
       return;
     }
 
     try {
-      const { content: fileContent } = await readFile(path);
+      const { content: fileContent, version } = await readFile(path);
       setActiveFile(path);
       setContent(fileContent);
       setSavedContent(fileContent);
+      fileVersionRef.current = version;
+      setExternalChange(null);
       updateLog("", false);
 
       if (settings.compileOnOpen && path.endsWith(".tex")) {
@@ -175,8 +195,11 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
 
   const handleSave = useCallback(async () => {
     if (!activeFile || !hasUnsavedChanges) return;
+    // Bloquear save se há conflito externo não resolvido
+    if (externalChange) return;
     try {
-      await saveFile(activeFile, content);
+      const result = await saveFile(activeFile, content, fileVersionRef.current);
+      fileVersionRef.current = result.version;
       setSavedContent(content);
       setStatus("saved");
       setTimeout(() => setStatus("idle"), 2000);
@@ -184,10 +207,15 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
       if (settings.compileMode === "on-save" && activeFile.endsWith(".tex")) {
         doCompile(activeFile, content, false);
       }
-    } catch {
+    } catch (err) {
+      if (err instanceof VersionConflictError) {
+        setExternalChange(activeFile);
+        updateLog("conflito: arquivo foi modificado externamente — recarregue ou mantenha sua versão", true);
+        return;
+      }
       updateLog("erro ao salvar arquivo", true);
     }
-  }, [activeFile, content, hasUnsavedChanges, settings.compileMode, doCompile, updateLog]);
+  }, [activeFile, content, hasUnsavedChanges, externalChange, settings.compileMode, doCompile, updateLog]);
 
   // Modo "auto": debounce após o usuário parar de digitar.
   // O timer é cancelado e recriado a cada keystroke (via mudança de `content`).
@@ -201,13 +229,42 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
     return () => clearTimeout(timer);
   }, [content, settings.compileMode, settings.autoCompileDelay, activeFile, hasUnsavedChanges, doCompile]);
 
+  // Re-read do disco quando a aba/janela recupera foco.
+  // Fallback para capturar mudanças que o WebSocket pode ter perdido
+  // (desconexão, race condition, etc).
+  useEffect(() => {
+    if (!activeFile) return;
+    const onFocus = () => {
+      readFile(activeFile).then(({ content: diskContent, version: diskVersion }) => {
+        // Se a versão no disco é diferente da nossa, o arquivo mudou
+        if (diskVersion !== fileVersionRef.current) {
+          fileVersionRef.current = diskVersion;
+          if (content !== savedContent) {
+            // Tem edits locais não salvos — mostrar banner de conflito
+            setExternalChange(activeFile);
+          } else {
+            // Sem edits locais — atualizar silenciosamente
+            setContent(diskContent);
+            setSavedContent(diskContent);
+            setExternalFlash(true);
+            setTimeout(() => setExternalFlash(false), 1500);
+          }
+        }
+      }).catch(() => {});
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeFile, savedContent]);
+
   /**
    * Callback para quando o WebSocket notifica mudança externa no arquivo ativo.
    * - Se não há edits pendentes: recarrega silenciosamente (inline content ou HTTP).
    * - Se há edits pendentes: mostra banner perguntando o que fazer.
    * - `inlineContent` vem direto do WS para arquivos <500KB (evita HTTP round-trip).
+   * - `inlineVersion` é a nova versão do document_store (atualizada pelo watcher).
    */
-  const handleExternalChange = useCallback((path: string, event: string, inlineContent?: string) => {
+  const handleExternalChange = useCallback((path: string, event: string, inlineContent?: string, inlineVersion?: number) => {
     if (path !== activeFile) return;
     // Em collab mode, external changes vão via Y.Doc no backend — ignorar aqui
     if (collabMode && event !== "deleted") return;
@@ -216,17 +273,27 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
       return;
     }
     if (hasUnsavedChanges) {
+      // CRITICAL: atualizar a versão conhecida para a nova versão do disco.
+      // Isso garante que qualquer save posterior será rejeitado com 409
+      // se o usuário não resolver o conflito primeiro.
+      if (inlineVersion !== undefined) {
+        fileVersionRef.current = inlineVersion;
+      }
       setExternalChange(path);
     } else if (inlineContent !== undefined) {
       // Conteúdo veio inline do WS — sem HTTP round-trip
       setContent(inlineContent);
       setSavedContent(inlineContent);
+      if (inlineVersion !== undefined) {
+        fileVersionRef.current = inlineVersion;
+      }
       setExternalFlash(true);
       setTimeout(() => setExternalFlash(false), 1500);
     } else {
-      readFile(path).then(({ content: newContent }) => {
+      readFile(path).then(({ content: newContent, version: newVersion }) => {
         setContent(newContent);
         setSavedContent(newContent);
+        fileVersionRef.current = newVersion;
         setExternalFlash(true);
         setTimeout(() => setExternalFlash(false), 1500);
       }).catch(() => {});
@@ -236,9 +303,10 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
   const reloadFromDisk = useCallback(async () => {
     if (!activeFile) return;
     try {
-      const { content: newContent } = await readFile(activeFile);
+      const { content: newContent, version: newVersion } = await readFile(activeFile);
       setContent(newContent);
       setSavedContent(newContent);
+      fileVersionRef.current = newVersion;
       setExternalChange(null);
       updateLog(`${activeFile} recarregado do disco`, false);
     } catch {
@@ -246,9 +314,23 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
     }
   }, [activeFile, updateLog]);
 
-  const dismissExternalChange = useCallback(() => {
+  /** "Manter local": descarta a versão do disco e força save do conteúdo local.
+   * Remove base_version para ignorar conflito e sobrescrever deliberadamente. */
+  const dismissExternalChange = useCallback(async () => {
     setExternalChange(null);
-  }, []);
+    if (activeFile && hasUnsavedChanges) {
+      try {
+        // Save SEM base_version — force overwrite intencional
+        const result = await saveFile(activeFile, content);
+        fileVersionRef.current = result.version;
+        setSavedContent(content);
+        setStatus("saved");
+        setTimeout(() => setStatus("idle"), 2000);
+      } catch {
+        updateLog("erro ao salvar versão local", true);
+      }
+    }
+  }, [activeFile, content, hasUnsavedChanges, updateLog]);
 
   /** Reseta todo o estado do editor para troca de projeto. */
   const resetForNewProject = useCallback(() => {
@@ -264,6 +346,7 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
     setExternalFlash(false);
     setCollabMode(false);
     lastCompiledRef.current = null;
+    fileVersionRef.current = undefined;
   }, []);
 
   return {

@@ -22,7 +22,7 @@ type ConnectionState = "connected" | "connecting" | "disconnected";
 
 interface FileSyncOptions {
   enabled: boolean;
-  onFileChanged: (path: string, event: string, content?: string) => void;
+  onFileChanged: (path: string, event: string, content?: string, version?: number) => void;
   onTreeChanged: () => void;
   onAnnotationChanged?: () => void;
 }
@@ -80,7 +80,7 @@ export function useFileSync({ enabled, onFileChanged, onTreeChanged, onAnnotatio
           try {
             const data = JSON.parse(e.data);
             if (data.type === "file_changed" && data.path) {
-              onFileRef.current(data.path, data.event, data.content);
+              onFileRef.current(data.path, data.event, data.content, data.version);
             } else if (data.type === "tree_changed") {
               onTreeRef.current();
             } else if (data.type === "annotation_changed") {
