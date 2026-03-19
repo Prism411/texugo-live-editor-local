@@ -229,33 +229,39 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
     return () => clearTimeout(timer);
   }, [content, settings.compileMode, settings.autoCompileDelay, activeFile, hasUnsavedChanges, doCompile]);
 
-  // Re-read do disco quando a aba/janela recupera foco.
-  // Fallback para capturar mudanças que o WebSocket pode ter perdido
-  // (desconexão, race condition, etc).
-  useEffect(() => {
+  /** Verifica se a versão no disco divergiu da versão conhecida.
+   * Usado como fallback por focus handler e poll periódico. */
+  const checkDiskVersion = useCallback(() => {
     if (!activeFile) return;
-    const onFocus = () => {
-      readFile(activeFile).then(({ content: diskContent, version: diskVersion }) => {
-        // Se a versão no disco é diferente da nossa, o arquivo mudou
-        if (diskVersion !== fileVersionRef.current) {
-          fileVersionRef.current = diskVersion;
-          if (content !== savedContent) {
-            // Tem edits locais não salvos — mostrar banner de conflito
-            setExternalChange(activeFile);
-          } else {
-            // Sem edits locais — atualizar silenciosamente
-            setContent(diskContent);
-            setSavedContent(diskContent);
-            setExternalFlash(true);
-            setTimeout(() => setExternalFlash(false), 1500);
-          }
+    readFile(activeFile).then(({ content: diskContent, version: diskVersion }) => {
+      if (diskVersion !== fileVersionRef.current) {
+        fileVersionRef.current = diskVersion;
+        if (content !== savedContent) {
+          setExternalChange(activeFile);
+        } else {
+          setContent(diskContent);
+          setSavedContent(diskContent);
+          setExternalFlash(true);
+          setTimeout(() => setExternalFlash(false), 1500);
         }
-      }).catch(() => {});
-    };
-    window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
+      }
+    }).catch(() => {});
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeFile, savedContent]);
+
+  // Re-read do disco quando a aba/janela recupera foco.
+  useEffect(() => {
+    if (!activeFile) return;
+    window.addEventListener("focus", checkDiskVersion);
+    return () => window.removeEventListener("focus", checkDiskVersion);
+  }, [activeFile, checkDiskVersion]);
+
+  // Poll periódico de versão (30s) — última linha de defesa caso WS + focus falhem.
+  useEffect(() => {
+    if (!activeFile) return;
+    const interval = setInterval(checkDiskVersion, 30000);
+    return () => clearInterval(interval);
+  }, [activeFile, checkDiskVersion]);
 
   /**
    * Callback para quando o WebSocket notifica mudança externa no arquivo ativo.

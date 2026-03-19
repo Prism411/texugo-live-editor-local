@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Play, Save, RotateCcw, Settings, GitBranch, MessageSquare, Terminal, Plus, ScrollText, FolderTree, Code2, LayoutDashboard } from "lucide-react";
+import { Play, Save, RotateCcw, Settings, GitBranch, MessageSquare, Terminal, Plus, ScrollText, FolderTree, Code2, LayoutDashboard, HardDriveDownload } from "lucide-react";
 import TexugoIcon from "./TexugoIcon";
 import styles from "./Toolbar.module.css";
 
@@ -9,10 +9,12 @@ interface ToolbarProps {
   activeFile: string | null;
   isCompiling: boolean;
   hasUnsavedChanges: boolean;
+  hasExternalChange: boolean;
   projectName?: string;
   onCompile: () => void;
   onSave: () => void;
   onRefreshTree: () => void;
+  onReloadFromDisk: () => void;
   onOpenSettings: () => void;
   onToggleGit: () => void;
   onToggleAnnotations: () => void;
@@ -31,10 +33,12 @@ export default function Toolbar({
   activeFile,
   isCompiling,
   hasUnsavedChanges,
+  hasExternalChange,
   projectName,
   onCompile,
   onSave,
   onRefreshTree,
+  onReloadFromDisk,
   onOpenSettings,
   onToggleGit,
   onToggleAnnotations,
@@ -66,10 +70,19 @@ export default function Toolbar({
       </button>
 
       <button
+        className={hasExternalChange ? styles.btnWarning : styles.btn}
+        onClick={onReloadFromDisk}
+        disabled={!activeFile}
+        title="recarregar arquivo do disco"
+      >
+        <HardDriveDownload size={14} />
+      </button>
+
+      <button
         className={styles.btn}
         onClick={onSave}
-        disabled={!activeFile || !hasUnsavedChanges}
-        title="salvar (Ctrl+S)"
+        disabled={!activeFile || !hasUnsavedChanges || hasExternalChange}
+        title={hasExternalChange ? "resolva o conflito externo antes de salvar" : "salvar (Ctrl+S)"}
       >
         <Save size={14} />
       </button>

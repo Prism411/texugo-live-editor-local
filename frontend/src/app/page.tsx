@@ -429,8 +429,10 @@ export default function HomePage() {
         activeFile={editor.activeFile}
         isCompiling={editor.isCompiling}
         hasUnsavedChanges={editor.hasUnsavedChanges}
+        hasExternalChange={!!editor.externalChange}
         projectName={ws.workspace?.name}
         onCompile={editor.handleCompile}
+        onReloadFromDisk={editor.reloadFromDisk}
         onSave={async () => {
           try {
             if (editor.collabMode) {
