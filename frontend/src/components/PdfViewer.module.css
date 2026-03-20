@@ -17,6 +17,113 @@
   min-height: 32px;
 }
 
+.headerLeft {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+/* --- Page Navigator --- */
+
+.pageNavWrapper {
+  position: relative;
+}
+
+.pageNavBtn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px var(--space-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: var(--font-size-xs);
+  font-family: inherit;
+  transition: all var(--transition-fast);
+}
+
+.pageNavBtn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+  transition: transform var(--transition-fast);
+}
+
+.pageNavDropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 100;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  max-height: 420px;
+  overflow-y: auto;
+  min-width: 180px;
+}
+
+.pageNavGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: var(--space-sm);
+  padding: var(--space-md);
+}
+
+.pageNavItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: var(--space-xs);
+  background: none;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.pageNavItem:hover {
+  background: var(--bg-hover);
+  border-color: var(--border);
+}
+
+.pageNavItemActive {
+  border-color: var(--accent);
+  background: rgba(137, 180, 250, 0.08);
+}
+
+.pageThumb {
+  width: 120px;
+  overflow: hidden;
+  border-radius: 2px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  background: white;
+  line-height: 0;
+}
+
+.pageThumb canvas {
+  display: block;
+  width: 100% !important;
+  height: auto !important;
+}
+
+.pageNavLabel {
+  font-size: 10px;
+  color: var(--text-muted);
+  font-family: inherit;
+}
+
+.pageNavItemActive .pageNavLabel {
+  color: var(--accent);
+  font-weight: 600;
+}
+
 .controls {
   display: flex;
   align-items: center;

@@ -6,9 +6,11 @@ const defaultProps = {
   activeFile: null as string | null,
   isCompiling: false,
   hasUnsavedChanges: false,
+  hasExternalChange: false,
   onCompile: vi.fn(),
   onSave: vi.fn(),
   onRefreshTree: vi.fn(),
+  onReloadFromDisk: vi.fn(),
   onOpenSettings: vi.fn(),
   onToggleGit: vi.fn(),
   onToggleAnnotations: vi.fn(),
@@ -122,5 +124,18 @@ describe("Toolbar", () => {
     render(<Toolbar {...defaultProps} onFloatPanel={onFloat} />);
     fireEvent.click(screen.getByTitle("desacoplar/acoplar editor"));
     expect(onFloat).toHaveBeenCalledWith("editor");
+  });
+
+  it("chama onReloadFromDisk ao clicar no botão de reload", () => {
+    const onReload = vi.fn();
+    render(<Toolbar {...defaultProps} activeFile="doc.tex" onReloadFromDisk={onReload} />);
+    fireEvent.click(screen.getByTitle("recarregar arquivo do disco"));
+    expect(onReload).toHaveBeenCalledOnce();
+  });
+
+  it("botão salvar desabilitado durante conflito externo", () => {
+    render(<Toolbar {...defaultProps} activeFile="doc.tex" hasUnsavedChanges={true} hasExternalChange={true} />);
+    const saveBtn = screen.getByTitle("resolva o conflito externo antes de salvar");
+    expect(saveBtn).toBeDisabled();
   });
 });

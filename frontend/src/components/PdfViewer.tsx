@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { Document, Page, pdfjs } from "react-pdf";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
-import { FileText, ZoomIn, ZoomOut, Download } from "lucide-react";
+import { FileText, ZoomIn, ZoomOut, Download, ChevronDown } from "lucide-react";
 import styles from "./PdfViewer.module.css";
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
@@ -18,6 +18,11 @@ export default function PdfViewer({ pdfUrl, isCompiling }: PdfViewerProps) {
   const [numPages, setNumPages] = useState(0);
   const [zoom, setZoom] = useState(140);
   const [cacheBust, setCacheBust] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [navOpen, setNavOpen] = useState(false);
+  const viewerRef = useRef<HTMLDivElement>(null);
+  const pageRefs = useRef<Map<number, HTMLDivElement>>(new Map());
+  const navRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (pdfUrl) setCacheBust((p) => p + 1);
@@ -25,6 +30,70 @@ export default function PdfViewer({ pdfUrl, isCompiling }: PdfViewerProps) {
 
   const onDocumentLoadSuccess = useCallback(({ numPages: n }: { numPages: number }) => {
     setNumPages(n);
+    setCurrentPage(1);
+  }, []);
+
+  // Detectar pagina visivel via IntersectionObserver
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    if (!viewer || numPages === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        let bestEntry: IntersectionObserverEntry | null = null;
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            if (!bestEntry || entry.intersectionRatio > bestEntry.intersectionRatio) {
+              bestEntry = entry;
+            }
+          }
+        }
+        if (bestEntry) {
+          const pageNum = Number((bestEntry.target as HTMLElement).dataset.pageNum);
+          if (pageNum) setCurrentPage(pageNum);
+        }
+      },
+      { root: viewer, threshold: [0.3, 0.5, 0.7] },
+    );
+
+    // Observar todos os page wrappers registrados
+    const timer = setTimeout(() => {
+      pageRefs.current.forEach((el) => observer.observe(el));
+    }, 500);
+
+    return () => {
+      clearTimeout(timer);
+      observer.disconnect();
+    };
+  }, [numPages, cacheBust]);
+
+  // Fechar dropdown ao clicar fora
+  useEffect(() => {
+    if (!navOpen) return;
+    const handleClick = (e: MouseEvent) => {
+      if (navRef.current && !navRef.current.contains(e.target as Node)) {
+        setNavOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, [navOpen]);
+
+  const scrollToPage = useCallback((pageNum: number) => {
+    const el = pageRefs.current.get(pageNum);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+      setCurrentPage(pageNum);
+      setNavOpen(false);
+    }
+  }, []);
+
+  const registerPageRef = useCallback((pageNum: number, el: HTMLDivElement | null) => {
+    if (el) {
+      pageRefs.current.set(pageNum, el);
+    } else {
+      pageRefs.current.delete(pageNum);
+    }
   }, []);
 
   const scale = zoom / 100;
@@ -32,7 +101,50 @@ export default function PdfViewer({ pdfUrl, isCompiling }: PdfViewerProps) {
   return (
     <div className={styles.panel}>
       <div className={styles.header}>
-        <span>preview</span>
+        <div className={styles.headerLeft}>
+          <span>preview</span>
+          {numPages > 0 && (
+            <div className={styles.pageNavWrapper} ref={navRef}>
+              <button
+                className={styles.pageNavBtn}
+                onClick={() => setNavOpen((v) => !v)}
+                title="navegar páginas"
+              >
+                <span>{currentPage}/{numPages}</span>
+                <ChevronDown size={10} className={navOpen ? styles.chevronOpen : ""} />
+              </button>
+              {navOpen && (
+                <div className={styles.pageNavDropdown}>
+                  <div className={styles.pageNavGrid}>
+                    {Array.from({ length: numPages }, (_, i) => {
+                      const pageNum = i + 1;
+                      return (
+                        <button
+                          key={pageNum}
+                          className={`${styles.pageNavItem} ${pageNum === currentPage ? styles.pageNavItemActive : ""}`}
+                          onClick={() => scrollToPage(pageNum)}
+                          title={`ir para página ${pageNum}`}
+                        >
+                          <div className={styles.pageThumb}>
+                            <Document file={pdfUrl} loading="">
+                              <Page
+                                pageNumber={pageNum}
+                                width={120}
+                                renderTextLayer={false}
+                                renderAnnotationLayer={false}
+                              />
+                            </Document>
+                          </div>
+                          <span className={styles.pageNavLabel}>{pageNum}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
         <div className={styles.controls}>
           {pdfUrl && (
             <>
@@ -59,7 +171,7 @@ export default function PdfViewer({ pdfUrl, isCompiling }: PdfViewerProps) {
           {isCompiling && <span className={styles.compiling}>compilando...</span>}
         </div>
       </div>
-      <div className={styles.viewer}>
+      <div className={styles.viewer} ref={viewerRef}>
         {pdfUrl ? (
           <Document
             key={cacheBust}
@@ -70,14 +182,19 @@ export default function PdfViewer({ pdfUrl, isCompiling }: PdfViewerProps) {
             className={styles.document}
           >
             {Array.from({ length: numPages }, (_, i) => (
-              <Page
+              <div
                 key={i + 1}
-                pageNumber={i + 1}
-                scale={scale}
-                className={styles.page}
-                renderTextLayer={true}
-                renderAnnotationLayer={true}
-              />
+                data-page-num={i + 1}
+                ref={(el) => registerPageRef(i + 1, el)}
+              >
+                <Page
+                  pageNumber={i + 1}
+                  scale={scale}
+                  className={styles.page}
+                  renderTextLayer={true}
+                  renderAnnotationLayer={true}
+                />
+              </div>
             ))}
           </Document>
         ) : (
