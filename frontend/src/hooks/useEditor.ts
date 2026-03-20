@@ -82,6 +82,9 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
   const lastCompiledRef = useRef<{ file: string; content: string } | null>(null);
   /** Versão do arquivo no backend — usada para detecção de conflito em saves */
   const fileVersionRef = useRef<number | undefined>(undefined);
+  /** Ref estável de hasUnsavedChanges para uso em closures (focus, poll) sem stale state */
+  const hasUnsavedRef = useRef(hasUnsavedChanges);
+  hasUnsavedRef.current = hasUnsavedChanges;
 
   const updateLog = useCallback((message: string, isError: boolean) => {
     setLog(message);
@@ -120,42 +123,45 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
     }
 
     compilingRef.current = true;
-    if (unsaved) {
-      try {
-        const result = await saveFile(file, currentContent, fileVersionRef.current);
-        fileVersionRef.current = result.version;
-        setSavedContent(currentContent);
-      } catch (err) {
-        if (err instanceof VersionConflictError) {
-          compilingRef.current = false;
-          setExternalChange(file);
-          updateLog("conflito: arquivo foi modificado externamente — recarregue ou mantenha sua versão", true);
+    try {
+      if (unsaved) {
+        try {
+          const result = await saveFile(file, currentContent, fileVersionRef.current);
+          fileVersionRef.current = result.version;
+          setSavedContent(currentContent);
+        } catch (err) {
+          if (err instanceof VersionConflictError) {
+            setExternalChange(file);
+            updateLog("conflito: arquivo foi modificado externamente — recarregue ou mantenha sua versão", true);
+            return;
+          }
+          updateLog("erro ao salvar arquivo antes de compilar", true);
           return;
         }
-        throw err;
       }
-    }
 
-    setIsCompiling(true);
-    setStatus("idle");
-    updateLog("compilando...", false);
+      setIsCompiling(true);
+      setStatus("idle");
+      updateLog("compilando...", false);
 
-    try {
-      const result = await compileFile(file);
-      if (result.success && result.pdf_path) {
-        setPdfUrl(getPdfUrl(result.pdf_path));
-        setStatus("compiled");
-        updateLog(result.output || "compilação concluída com sucesso", false);
-        lastCompiledRef.current = { file, content: currentContent };
-      } else {
+      try {
+        const result = await compileFile(file);
+        if (result.success && result.pdf_path) {
+          setPdfUrl(getPdfUrl(result.pdf_path));
+          setStatus("compiled");
+          updateLog(result.output || "compilação concluída com sucesso", false);
+          lastCompiledRef.current = { file, content: currentContent };
+        } else {
+          setStatus("error");
+          updateLog(result.errors || result.output || "erro na compilação", true);
+        }
+      } catch {
         setStatus("error");
-        updateLog(result.errors || result.output || "erro na compilação", true);
+        updateLog("erro de conexão com o servidor", true);
+      } finally {
+        setIsCompiling(false);
       }
-    } catch {
-      setStatus("error");
-      updateLog("erro de conexão com o servidor", true);
     } finally {
-      setIsCompiling(false);
       compilingRef.current = false;
     }
   }, [externalChange, updateLog]);
@@ -230,15 +236,20 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
   }, [content, settings.compileMode, settings.autoCompileDelay, activeFile, hasUnsavedChanges, doCompile]);
 
   /** Verifica se a versão no disco divergiu da versão conhecida.
-   * Usado como fallback por focus handler e poll periódico. */
+   * Usado como fallback por focus handler e poll periódico.
+   * Usa hasUnsavedRef (ref) em vez de hasUnsavedChanges (state) para evitar
+   * stale closure: se o usuário digitou algo após a última criação do callback,
+   * a versão por state teria o valor antigo e poderia sobrescrever edits. */
   const checkDiskVersion = useCallback(() => {
     if (!activeFile) return;
     readFile(activeFile).then(({ content: diskContent, version: diskVersion }) => {
       if (diskVersion !== fileVersionRef.current) {
         fileVersionRef.current = diskVersion;
-        if (content !== savedContent) {
+        if (hasUnsavedRef.current) {
+          // Tem edits locais não salvos — mostrar banner de conflito
           setExternalChange(activeFile);
         } else {
+          // Sem edits locais — atualizar silenciosamente
           setContent(diskContent);
           setSavedContent(diskContent);
           setExternalFlash(true);
@@ -246,8 +257,7 @@ export function useEditor(settings: Pick<Preferences, "compileMode" | "autoCompi
         }
       }
     }).catch(() => {});
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeFile, savedContent]);
+  }, [activeFile]);
 
   // Re-read do disco quando a aba/janela recupera foco.
   useEffect(() => {

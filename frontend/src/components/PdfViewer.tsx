@@ -115,31 +115,31 @@ export default function PdfViewer({ pdfUrl, isCompiling }: PdfViewerProps) {
               </button>
               {navOpen && (
                 <div className={styles.pageNavDropdown}>
-                  <div className={styles.pageNavGrid}>
-                    {Array.from({ length: numPages }, (_, i) => {
-                      const pageNum = i + 1;
-                      return (
-                        <button
-                          key={pageNum}
-                          className={`${styles.pageNavItem} ${pageNum === currentPage ? styles.pageNavItemActive : ""}`}
-                          onClick={() => scrollToPage(pageNum)}
-                          title={`ir para página ${pageNum}`}
-                        >
-                          <div className={styles.pageThumb}>
-                            <Document file={pdfUrl} loading="">
+                  <Document file={pdfUrl} loading="">
+                    <div className={styles.pageNavGrid}>
+                      {Array.from({ length: numPages }, (_, i) => {
+                        const pageNum = i + 1;
+                        return (
+                          <button
+                            key={pageNum}
+                            className={`${styles.pageNavItem} ${pageNum === currentPage ? styles.pageNavItemActive : ""}`}
+                            onClick={() => scrollToPage(pageNum)}
+                            title={`ir para página ${pageNum}`}
+                          >
+                            <div className={styles.pageThumb}>
                               <Page
                                 pageNumber={pageNum}
                                 width={120}
                                 renderTextLayer={false}
                                 renderAnnotationLayer={false}
                               />
-                            </Document>
-                          </div>
-                          <span className={styles.pageNavLabel}>{pageNum}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                            </div>
+                            <span className={styles.pageNavLabel}>{pageNum}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </Document>
                 </div>
               )}
             </div>

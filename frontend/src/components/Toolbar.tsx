@@ -90,8 +90,8 @@ export default function Toolbar({
       <button
         className={styles.btnPrimary}
         onClick={onCompile}
-        disabled={!activeFile || isCompiling || !activeFile.endsWith(".tex")}
-        title="compilar (Ctrl+Enter)"
+        disabled={!activeFile || isCompiling || !activeFile.endsWith(".tex") || hasExternalChange}
+        title={hasExternalChange ? "resolva o conflito externo antes de compilar" : "compilar (Ctrl+Enter)"}
       >
         <Play size={14} />
         {isCompiling ? "compilando..." : "compilar"}

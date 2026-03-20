@@ -195,10 +195,18 @@ class WorkspaceWatcher:
             content = self._read_inline_content(file_path)
             if content is not None:
                 message["content"] = content
-                # CRITICAL: atualizar document_store com o conteúdo externo.
-                # Isso incrementa a versão, fazendo saves com base_version stale
-                # serem rejeitados com 409 Conflict.
-                new_version = doc_store.update_version_from_disk(rel_path, content)
+            # CRITICAL: atualizar document_store com o conteúdo externo.
+            # Isso incrementa a versão, fazendo saves com base_version stale
+            # serem rejeitados com 409 Conflict.
+            # Para arquivos > 500KB onde inline content é None, lemos só para o hash.
+            version_content = content
+            if version_content is None:
+                try:
+                    version_content = Path(file_path).read_text(encoding="utf-8", errors="replace")
+                except Exception:
+                    version_content = None
+            if version_content is not None:
+                new_version = doc_store.update_version_from_disk(rel_path, version_content)
                 message["version"] = new_version
 
         print(f"[watcher] {msg_type}: {rel_path} → {len(self._connections)} clients", flush=True)
