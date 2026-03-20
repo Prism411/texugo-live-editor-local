@@ -20,6 +20,7 @@ import {
   replyAnnotation,
   resolveAnnotation,
   deleteAnnotation,
+  updateAnnotationPositions,
 } from "@/lib/api";
 import type { Annotation, TexugoUser } from "@/types";
 
@@ -76,6 +77,16 @@ export function useAnnotations(userName?: string, broadcastChange?: () => void) 
     notifyChange();
   }, [loadAnnotations, notifyChange]);
 
+  const updatePositions = useCallback(async (
+    updates: Array<{ id: string; charFrom: number; charTo: number }>,
+  ) => {
+    try {
+      await updateAnnotationPositions(
+        updates.map((u) => ({ id: u.id, char_from: u.charFrom, char_to: u.charTo })),
+      );
+    } catch { /* posições serão corrigidas no próximo load */ }
+  }, []);
+
   const toggle = useCallback(() => {
     setVisible((prev) => !prev);
   }, []);
@@ -90,5 +101,6 @@ export function useAnnotations(userName?: string, broadcastChange?: () => void) 
     resolve,
     remove,
     loadAnnotations,
+    updatePositions,
   };
 }

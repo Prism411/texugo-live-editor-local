@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useCallback } from "react";
-import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, Decoration, ViewPlugin, DecorationSet } from "@codemirror/view";
-import { EditorState, Compartment, RangeSetBuilder, type Extension } from "@codemirror/state";
+import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, Decoration, DecorationSet } from "@codemirror/view";
+import { EditorState, Compartment, RangeSetBuilder, StateField, StateEffect, type Extension } from "@codemirror/state";
 import { defaultKeymap, indentWithTab, history, historyKeymap } from "@codemirror/commands";
 import { syntaxHighlighting, defaultHighlightStyle, bracketMatching, foldGutter } from "@codemirror/language";
 import { searchKeymap, highlightSelectionMatches } from "@codemirror/search";
@@ -43,11 +43,12 @@ interface EditorProps {
   collabExtensions?: Extension[];
   /** Se false, oculta cursores remotos via CSS (yCollab continua sincronizando) */
   showCollabCursors?: boolean;
+  /** Callback quando posições de anotações mudam por edição do documento */
+  onPositionsChanged?: (positions: Array<{ id: string; charFrom: number; charTo: number }>) => void;
 }
 
 const fontSizeCompartment = new Compartment();
 const highlightCompartment = new Compartment();
-const annotationHighlightsCompartment = new Compartment();
 const annotationThemeCompartment = new Compartment();
 const collabCursorsCompartment = new Compartment();
 
@@ -82,21 +83,74 @@ interface AnnotationRange {
   id: string;
 }
 
-function annotationToRange(ann: Annotation, docLength: number): AnnotationRange | null {
+/** Interface mínima compatível com CodeMirror Text */
+interface DocLike {
+  readonly length: number;
+  sliceString(from: number, to?: number): string;
+  readonly lines: number;
+  line(n: number): { from: number; to: number };
+}
+
+function annotationToRange(ann: Annotation, doc: DocLike): AnnotationRange | null {
+  const docLength = doc.length;
+
+  // 1. Char-based com validação de texto
   if (ann.char_from != null && ann.char_to != null) {
-    const from = Math.min(ann.char_from, docLength);
-    const to = Math.min(ann.char_to, docLength);
-    return from < to ? { from, to, id: ann.id } : null;
+    const from = ann.char_from;
+    const to = ann.char_to;
+
+    if (from >= 0 && to <= docLength && from < to) {
+      // Sem selected_text, confia nas posições
+      if (!ann.selected_text) {
+        return { from, to, id: ann.id };
+      }
+      // Valida se o texto na posição ainda bate
+      const currentText = doc.sliceString(from, to);
+      if (currentText === ann.selected_text) {
+        return { from, to, id: ann.id };
+      }
+      // Texto deslocou — busca nas proximidades (±500 chars)
+      const searchStart = Math.max(0, from - 500);
+      const searchEnd = Math.min(docLength, to + 500);
+      const area = doc.sliceString(searchStart, searchEnd);
+      const idx = area.indexOf(ann.selected_text);
+      if (idx >= 0) {
+        const newFrom = searchStart + idx;
+        return { from: newFrom, to: newFrom + ann.selected_text.length, id: ann.id };
+      }
+    }
+
+    // Posições fora dos limites — busca no documento inteiro
+    if (ann.selected_text && docLength > 0) {
+      const fullText = doc.sliceString(0, docLength);
+      const idx = fullText.indexOf(ann.selected_text);
+      if (idx >= 0) {
+        return { from: idx, to: idx + ann.selected_text.length, id: ann.id };
+      }
+    }
   }
+
+  // 2. Fallback por linha
+  if (ann.line != null && ann.line > 0 && ann.line <= doc.lines) {
+    const lineObj = doc.line(ann.line);
+    let to = lineObj.to;
+    if (ann.line_end != null && ann.line_end > 0 && ann.line_end <= doc.lines) {
+      to = doc.line(ann.line_end).to;
+    }
+    if (lineObj.from < to) {
+      return { from: lineObj.from, to, id: ann.id };
+    }
+  }
+
   return null;
 }
 
-function buildAnnotationDecorations(doc: string, annotations: Annotation[]): DecorationSet {
+function buildAnnotationDecorations(doc: DocLike, annotations: Annotation[]): DecorationSet {
   const builder = new RangeSetBuilder<Decoration>();
 
   const ranges = annotations
-    .filter((a) => !a.resolved)
-    .map((a) => annotationToRange(a, doc.length))
+    .filter((a) => !a.resolved && !a.parent_id)
+    .map((a) => annotationToRange(a, doc))
     .filter((r): r is AnnotationRange => r !== null)
     .sort((a, b) => a.from - b.from || a.to - b.to);
 
@@ -110,19 +164,47 @@ function buildAnnotationDecorations(doc: string, annotations: Annotation[]): Dec
   return builder.finish();
 }
 
-export default function Editor({ content, onChange, onSave, onAnnotate, onAnnotationHover, annotations = [], scrollToPos, fontSize = DEFAULTS.fontSize, fontFamily = DEFAULTS.fontFamily, syntaxColors, annotationColor = DEFAULTS.annotationColor, collabMode = false, collabExtensions, showCollabCursors = true }: EditorProps) {
+/** Effect para injetar anotações vindas do backend no StateField */
+const setAnnotationsEffect = StateEffect.define<Annotation[]>();
+
+/**
+ * StateField que mantém as decorações de anotações e as mapeia automaticamente
+ * quando o documento muda (inserção, deleção, etc.). Isso garante que as
+ * marcações acompanham o texto mesmo durante edição contínua.
+ */
+const annotationDecoField = StateField.define<DecorationSet>({
+  create() { return Decoration.none; },
+  update(decos, tr) {
+    // Novas anotações do backend → reconstruir do zero
+    for (const effect of tr.effects) {
+      if (effect.is(setAnnotationsEffect)) {
+        return buildAnnotationDecorations(tr.state.doc, effect.value);
+      }
+    }
+    // Documento mudou → mapear posições existentes pelas mudanças
+    if (tr.docChanged) {
+      return decos.map(tr.changes);
+    }
+    return decos;
+  },
+  provide: (f) => EditorView.decorations.from(f),
+});
+
+export default function Editor({ content, onChange, onSave, onAnnotate, onAnnotationHover, annotations = [], scrollToPos, fontSize = DEFAULTS.fontSize, fontFamily = DEFAULTS.fontFamily, syntaxColors, annotationColor = DEFAULTS.annotationColor, collabMode = false, collabExtensions, showCollabCursors = true, onPositionsChanged }: EditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
   const onSaveRef = useRef(onSave);
   const onAnnotateRef = useRef(onAnnotate);
   const onAnnotationHoverRef = useRef(onAnnotationHover);
+  const onPositionsChangedRef = useRef(onPositionsChanged);
   const annotationsRef = useRef(annotations);
 
   onChangeRef.current = onChange;
   onSaveRef.current = onSave;
   onAnnotateRef.current = onAnnotate;
   onAnnotationHoverRef.current = onAnnotationHover;
+  onPositionsChangedRef.current = onPositionsChanged;
   annotationsRef.current = annotations;
 
   const colors = syntaxColors || DEFAULTS.syntaxColors;
@@ -144,6 +226,9 @@ export default function Editor({ content, onChange, onSave, onAnnotate, onAnnota
       ? collabExtensions
       : [history(), keymap.of(historyKeymap)];
 
+    // Timer para debounce do sync de posições ao backend
+    let positionTimer: ReturnType<typeof setTimeout> | null = null;
+
     const state = EditorState.create({
       doc: collabMode ? "" : content,
       extensions: [
@@ -161,7 +246,7 @@ export default function Editor({ content, onChange, onSave, onAnnotate, onAnnota
         highlightCompartment.of(createLatexHighlight(colors)),
         syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
         fontSizeCompartment.of(editorFontTheme(fontSize, fontFamily)),
-        annotationHighlightsCompartment.of([]),
+        annotationDecoField,
         annotationThemeCompartment.of(annotationTheme(annotationColor)),
         collabCursorsCompartment.of(collabCursorVisibility(showCollabCursors)),
         keymap.of([...defaultKeymap, ...searchKeymap, indentWithTab]),
@@ -169,8 +254,28 @@ export default function Editor({ content, onChange, onSave, onAnnotate, onAnnota
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
             onChangeRef.current(update.state.doc.toString());
+
+            // Debounced: sync posições mapeadas das anotações para o backend
+            if (positionTimer) clearTimeout(positionTimer);
+            positionTimer = setTimeout(() => {
+              const v = viewRef.current;
+              if (!v) return;
+              const decos = v.state.field(annotationDecoField, false);
+              if (!decos) return;
+              const mapped: Array<{ id: string; charFrom: number; charTo: number }> = [];
+              const iter = decos.iter();
+              while (iter.value) {
+                const id = iter.value.spec?.attributes?.["data-annotation-id"];
+                if (id) mapped.push({ id, charFrom: iter.from, charTo: iter.to });
+                iter.next();
+              }
+              if (mapped.length > 0) {
+                onPositionsChangedRef.current?.(mapped);
+              }
+            }, 3000);
           }
         }),
+        EditorView.lineWrapping,
         EditorView.theme({
           "&": { height: "100%" },
           ".cm-scroller": { overflow: "auto" },
@@ -180,7 +285,10 @@ export default function Editor({ content, onChange, onSave, onAnnotate, onAnnota
 
     const view = new EditorView({ state, parent: containerRef.current });
     viewRef.current = view;
-    return () => { view.destroy(); };
+    return () => {
+      if (positionTimer) clearTimeout(positionTimer);
+      view.destroy();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [collabExtensions]);
 
@@ -310,16 +418,11 @@ export default function Editor({ content, onChange, onSave, onAnnotate, onAnnota
     view.dispatch({ effects: collabCursorsCompartment.reconfigure(collabCursorVisibility(showCollabCursors)) });
   }, [showCollabCursors]);
 
-  // atualizar highlights de anotações
+  // atualizar anotações — dispara effect para o StateField reconstruir decorações
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
-    const decos = buildAnnotationDecorations(view.state.doc.toString(), annotations);
-    view.dispatch({
-      effects: annotationHighlightsCompartment.reconfigure(
-        ViewPlugin.fromClass(class { decorations = decos; }, { decorations: (v) => v.decorations })
-      ),
-    });
+    view.dispatch({ effects: setAnnotationsEffect.of(annotations) });
   }, [annotations]);
 
   // scroll até posição (para ir até anotação)

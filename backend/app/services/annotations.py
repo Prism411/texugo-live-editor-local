@@ -171,3 +171,23 @@ def delete_annotation(annotation_id: str) -> bool:
         return False
     _save_annotations(filtered)
     return True
+
+
+def batch_update_positions(updates: list[dict]) -> int:
+    """Atualiza char_from/char_to de múltiplas anotações de uma vez.
+
+    Chamado pelo frontend quando o documento é editado e as posições
+    das anotações mudam (mapeadas pelo CodeMirror). Retorna quantas foram atualizadas.
+    """
+    annotations = load_json(_annotations_file(), default=list)
+    id_map = {a["id"]: a for a in annotations}
+    count = 0
+    for u in updates:
+        ann = id_map.get(u["id"])
+        if ann:
+            ann["char_from"] = u["char_from"]
+            ann["char_to"] = u["char_to"]
+            count += 1
+    if count > 0:
+        _save_annotations(annotations)
+    return count

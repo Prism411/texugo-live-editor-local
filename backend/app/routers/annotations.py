@@ -9,6 +9,7 @@ from app.services.annotations import (
     add_reply,
     resolve_annotation,
     delete_annotation,
+    batch_update_positions,
 )
 
 router = APIRouter()
@@ -37,6 +38,16 @@ class ReplyRequest(BaseModel):
     parent_id: str
     text: str
     user_id: str
+
+
+class PositionUpdate(BaseModel):
+    id: str
+    char_from: int
+    char_to: int
+
+
+class PositionUpdateRequest(BaseModel):
+    updates: list[PositionUpdate]
 
 
 # --- users ---
@@ -87,6 +98,13 @@ async def mark_resolved(body: ResolveRequest):
     if not resolve_annotation(body.id):
         raise HTTPException(status_code=404, detail="Anotação não encontrada")
     return {"resolved": True}
+
+
+@router.patch("/positions")
+async def update_positions(body: PositionUpdateRequest):
+    """Atualiza posições de anotações em lote (após edição do documento)."""
+    count = batch_update_positions([u.model_dump() for u in body.updates])
+    return {"updated": count}
 
 
 @router.delete("/{annotation_id}")
